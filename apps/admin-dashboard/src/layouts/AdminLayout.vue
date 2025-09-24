@@ -7,7 +7,7 @@
 
         <!-- 用户信息和菜单 -->
         <div class="user-section">
-          <el-dropdown @command="handleCommand" placement="bottom-end">
+          <el-dropdown placement="bottom-end" @command="handleCommand">
             <div class="user-info">
               <el-avatar :size="32" class="user-avatar">
                 <el-icon><User /></el-icon>
@@ -157,6 +157,9 @@ const handleLogout = () => {
   font-weight: 500;
   color: #333;
   margin: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
 }
 
 .user-section {

@@ -54,17 +54,21 @@
 
       <!-- 日志表格 -->
       <el-table :data="filteredLogs" style="width: 100%" border>
-        <el-table-column prop="id" label="ID" min-width="80" align="left" />
+        <el-table-column prop="timestamp" label="时间" width="160" align="left">
+          <template #default="{ row }">
+            {{ formatDateTime(row.timestamp) }}
+          </template>
+        </el-table-column>
         <el-table-column
           prop="username"
-          label="用户"
-          min-width="80"
+          label="操作用户"
+          min-width="100"
           align="left"
         />
         <el-table-column
           prop="action"
           label="操作类型"
-          min-width="80"
+          min-width="100"
           align="left"
         >
           <template #default="{ row }">
@@ -74,41 +78,36 @@
         <el-table-column
           prop="resource"
           label="操作对象"
-          min-width="80"
+          min-width="120"
           align="left"
         />
-        <el-table-column prop="ip" label="IP地址" min-width="80" align="left" />
-        <el-table-column
-          prop="userAgent"
-          label="用户代理"
-          min-width="200"
-          align="left"
-          show-overflow-tooltip
-        />
-        <el-table-column
-          prop="timestamp"
-          label="操作时间"
-          width="180"
-          align="left"
-        >
-          <template #default="{ row }">
-            {{ formatDateTime(row.timestamp) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" min-width="80" align="left">
+        <el-table-column label="结果" min-width="80" align="left">
           <template #default="{ row }">
             <el-tag :type="row.success ? 'success' : 'danger'" size="small">
               {{ row.success ? '成功' : '失败' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="80" align="left">
-          <template #default="{ row }">
-            <el-button type="text" size="small" @click="handleViewDetail(row)"
-              >详情</el-button
-            >
-          </template>
-        </el-table-column>
+        <el-table-column
+          prop="ip"
+          label="IP地址"
+          min-width="120"
+          align="left"
+        />
+        <el-table-column
+          prop="terminal"
+          label="终端"
+          min-width="100"
+          align="left"
+          show-overflow-tooltip
+        />
+        <el-table-column
+          prop="details"
+          label="操作描述"
+          min-width="150"
+          align="left"
+          show-overflow-tooltip
+        />
       </el-table>
 
       <!-- 分页 -->
@@ -124,46 +123,6 @@
         />
       </div>
     </el-card>
-
-    <!-- 详情弹窗 -->
-    <el-dialog v-model="detailDialogVisible" title="日志详情" width="600px">
-      <div v-if="currentLog" class="log-detail">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="ID">{{
-            currentLog.id
-          }}</el-descriptions-item>
-          <el-descriptions-item label="用户">{{
-            currentLog.username
-          }}</el-descriptions-item>
-          <el-descriptions-item label="操作类型">{{
-            getActionText(currentLog.action)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="操作对象">{{
-            currentLog.resource
-          }}</el-descriptions-item>
-          <el-descriptions-item label="IP地址">{{
-            currentLog.ip
-          }}</el-descriptions-item>
-          <el-descriptions-item label="用户代理">{{
-            currentLog.userAgent
-          }}</el-descriptions-item>
-          <el-descriptions-item label="操作时间">{{
-            formatDateTime(currentLog.timestamp)
-          }}</el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="currentLog.success ? 'success' : 'danger'">
-              {{ currentLog.success ? '成功' : '失败' }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="详细信息">{{
-            currentLog.details || '无'
-          }}</el-descriptions-item>
-        </el-descriptions>
-      </div>
-      <template #footer>
-        <el-button @click="detailDialogVisible = false">关闭</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -177,10 +136,10 @@ interface AuditLog {
   action: string
   resource: string
   ip: string
-  userAgent: string
+  terminal: string
   timestamp: string
   success: boolean
-  details?: string
+  details: string
 }
 
 interface FilterForm {
@@ -193,8 +152,6 @@ const logs = ref<AuditLog[]>([])
 const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
-const detailDialogVisible = ref(false)
-const currentLog = ref<AuditLog | null>(null)
 
 // 筛选表单
 const filterForm = reactive<FilterForm>({
@@ -211,9 +168,8 @@ const mockLogs: AuditLog[] = [
     action: 'login',
     resource: '系统',
     ip: '192.168.1.100',
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    timestamp: '2024-01-20 09:30:15',
+    terminal: 'Chrome',
+    timestamp: '2023-01-16 10:24',
     success: true,
     details: '管理员登录系统',
   },
@@ -223,9 +179,8 @@ const mockLogs: AuditLog[] = [
     action: 'create_user',
     resource: '用户: lijun',
     ip: '192.168.1.100',
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    timestamp: '2024-01-20 09:35:22',
+    terminal: 'Chrome',
+    timestamp: '2023-01-16 10:25',
     success: true,
     details: '创建新用户 lijun',
   },
@@ -235,8 +190,8 @@ const mockLogs: AuditLog[] = [
     action: 'login',
     resource: '系统',
     ip: '192.168.1.101',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    timestamp: '2024-01-20 10:15:30',
+    terminal: 'Firefox',
+    timestamp: '2023-01-16 10:26',
     success: true,
     details: '用户登录系统',
   },
@@ -246,9 +201,8 @@ const mockLogs: AuditLog[] = [
     action: 'edit_user',
     resource: '用户: lijun',
     ip: '192.168.1.100',
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    timestamp: '2024-01-20 11:20:45',
+    terminal: 'Chrome',
+    timestamp: '2023-01-16 10:27',
     success: true,
     details: '修改用户 lijun 的权限',
   },
@@ -258,9 +212,8 @@ const mockLogs: AuditLog[] = [
     action: 'create_role',
     resource: '角色: 操作员',
     ip: '192.168.1.100',
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    timestamp: '2024-01-20 14:10:12',
+    terminal: 'Chrome',
+    timestamp: '2023-01-16 10:28',
     success: true,
     details: '创建新角色 操作员',
   },
@@ -270,8 +223,8 @@ const mockLogs: AuditLog[] = [
     action: 'login',
     resource: '系统',
     ip: '192.168.1.101',
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-    timestamp: '2024-01-20 15:30:00',
+    terminal: 'Firefox',
+    timestamp: '2023-01-16 10:29',
     success: false,
     details: '登录失败：密码错误',
   },
@@ -281,9 +234,8 @@ const mockLogs: AuditLog[] = [
     action: 'delete_user',
     resource: '用户: testuser',
     ip: '192.168.1.100',
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    timestamp: '2024-01-20 16:45:30',
+    terminal: 'Chrome',
+    timestamp: '2023-01-16 10:30',
     success: true,
     details: '删除用户 testuser',
   },
@@ -293,9 +245,8 @@ const mockLogs: AuditLog[] = [
     action: 'login',
     resource: '系统',
     ip: '192.168.1.102',
-    userAgent:
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
-    timestamp: '2024-01-20 17:20:15',
+    terminal: 'Safari',
+    timestamp: '2023-01-16 10:31',
     success: true,
     details: '用户登录系统',
   },
@@ -349,6 +300,7 @@ const filteredLogs = computed(() => {
   // 分页
   const start = (currentPage.value - 1) * pageSize.value
   const end = start + pageSize.value
+  // eslint-disable-next-line vue/no-side-effects-in-computed-properties
   total.value = result.length
 
   return result.slice(start, end)
@@ -374,12 +326,6 @@ const handleReset = () => {
   })
   currentPage.value = 1
   ElMessage.success('筛选条件已重置')
-}
-
-// 查看详情
-const handleViewDetail = (log: AuditLog) => {
-  currentLog.value = log
-  detailDialogVisible.value = true
 }
 
 // 分页处理
@@ -426,10 +372,6 @@ onMounted(() => {
     display: flex;
     justify-content: center;
   }
-
-  .log-detail {
-    margin-top: $spacing-md;
-  }
 }
 
 :deep(.el-card) {
@@ -446,19 +388,6 @@ onMounted(() => {
 
 :deep(.el-tag) {
   @include tag-style;
-}
-
-:deep(.el-dialog) {
-  border-radius: $border-radius-base * 2;
-
-  .el-dialog__header {
-    padding: $spacing-xl $spacing-xl $spacing-md;
-    border-bottom: 1px solid $border-color-light;
-  }
-
-  .el-dialog__body {
-    padding: $spacing-xl;
-  }
 }
 
 :deep(.el-form) {

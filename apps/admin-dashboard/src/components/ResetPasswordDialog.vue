@@ -169,26 +169,6 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-:deep(.el-dialog__header) {
-  padding: 20px 20px 10px;
-  border-bottom: 1px solid #ebeef5;
-}
-
-:deep(.el-dialog__body) {
-  padding: 20px;
-}
-
-:deep(.el-dialog__footer) {
-  padding: 10px 20px 20px;
-  border-top: 1px solid #ebeef5;
-}
-
 :deep(.el-form-item__label) {
   font-weight: 500;
   color: #333;

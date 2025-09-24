@@ -5,5 +5,121 @@
 @import 'variables';
 @import 'mixins';
 
-// 2. 导入全局样式
-@import 'global';
+// 2. 全局弹窗样式
+.el-dialog {
+  border-radius: $border-radius-base * 2;
+  box-shadow: 0 12px 32px 4px rgba(0, 0, 0, 0.04), 0 8px 20px rgba(0, 0, 0, 0.08);
+
+  .el-dialog__header {
+    padding: 0px $spacing-xl $spacing-md;
+    border-bottom: 1px solid $border-color-light;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: $bg-color-white;
+    border-radius: $border-radius-base * 2 $border-radius-base * 2 0 0;
+
+    .el-dialog__title {
+      font-size: $font-size-lg;
+      font-weight: $font-weight-medium;
+      color: $text-color-primary;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .el-dialog__headerbtn {
+      position: static;
+      top: auto;
+      right: auto;
+      width: auto;
+      height: auto;
+
+      .el-dialog__close {
+        font-size: $font-size-lg;
+        color: $text-color-secondary;
+        transition: color 0.2s ease;
+
+        &:hover {
+          color: $text-color-primary;
+        }
+      }
+    }
+  }
+
+  .el-dialog__body {
+    padding: $spacing-xl;
+    background-color: $bg-color-white;
+  }
+
+  .el-dialog__footer {
+    padding: $spacing-md $spacing-xl 0;
+    border-top: 1px solid $border-color-light;
+    background-color: $bg-color-white;
+    border-radius: 0 0 $border-radius-base * 2 $border-radius-base * 2;
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: $spacing-md;
+    }
+  }
+}
+
+// 3. 全局表单样式优化
+.el-form {
+  .el-form-item {
+    margin-bottom: $spacing-lg;
+
+    .el-form-item__label {
+      font-weight: $font-weight-medium;
+      color: $text-color-primary;
+    }
+
+    .el-form-item__content {
+      .el-input,
+      .el-select,
+      .el-textarea {
+        .el-input__wrapper,
+        .el-select__wrapper {
+          border-radius: $border-radius-base;
+          transition: all 0.2s ease;
+
+          &:hover {
+            border-color: $color-primary;
+          }
+
+          &.is-focus {
+            border-color: $color-primary;
+            box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+          }
+        }
+      }
+    }
+  }
+
+  .el-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-sm;
+
+    .el-checkbox {
+      margin-right: 0;
+
+      .el-checkbox__label {
+        color: $text-color-primary;
+        font-weight: $font-weight-normal;
+      }
+    }
+  }
+
+  .el-radio-group {
+    .el-radio {
+      margin-right: $spacing-lg;
+
+      .el-radio__label {
+        color: $text-color-primary;
+        font-weight: $font-weight-normal;
+      }
+    }
+  }
+}

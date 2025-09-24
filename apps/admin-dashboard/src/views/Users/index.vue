@@ -5,7 +5,7 @@
         <div class="card-header">
           <h3>用户管理</h3>
           <el-button type="primary" @click="handleAddUser">
-            添加用户
+            创建用户
           </el-button>
         </div>
       </template>
@@ -42,14 +42,14 @@
         <el-table-column label="操作" align="left" min-width="200">
           <template #default="scope">
             <el-button type="text" size="small" @click="handleEdit(scope.row)">
-              编辑
+              设置
             </el-button>
             <el-button
               type="text"
               size="small"
               @click="handleEditPermissions(scope.row)"
             >
-              权限配置
+              禁用
             </el-button>
             <el-button
               type="text"
@@ -58,6 +58,13 @@
               @click="handleDelete(scope.row)"
             >
               删除
+            </el-button>
+            <el-button
+              type="text"
+              size="small"
+              @click="handleDelete(scope.row)"
+            >
+              重置密码
             </el-button>
           </template>
         </el-table-column>
@@ -104,8 +111,8 @@
 
         <el-form-item label="访问权限">
           <el-checkbox-group v-model="createForm.permissions">
-            <el-checkbox value="dashboard">仪表盘</el-checkbox>
-            <el-checkbox value="users">用户管理</el-checkbox>
+            <el-checkbox value="dashboard">DS平台</el-checkbox>
+            <el-checkbox value="users">预测平台</el-checkbox>
           </el-checkbox-group>
         </el-form-item>
       </el-form>
@@ -121,7 +128,7 @@
     <!-- 编辑用户弹窗 -->
     <el-dialog
       v-model="editDialogVisible"
-      title="编辑"
+      title="设置"
       width="400px"
       :before-close="handleEditDialogClose"
     >
@@ -148,8 +155,8 @@
 
         <el-form-item label="访问权限">
           <el-checkbox-group v-model="editForm.permissions">
-            <el-checkbox value="dashboard">仪表盘</el-checkbox>
-            <el-checkbox value="users">用户管理</el-checkbox>
+            <el-checkbox value="dashboard">DS平台</el-checkbox>
+            <el-checkbox value="users">预测平台</el-checkbox>
           </el-checkbox-group>
         </el-form-item>
       </el-form>
@@ -444,19 +451,6 @@ onMounted(() => {
 
 :deep(.el-tag) {
   @include tag-style;
-}
-
-:deep(.el-dialog) {
-  border-radius: $border-radius-base * 2;
-
-  .el-dialog__header {
-    padding: $spacing-xl $spacing-xl $spacing-md;
-    border-bottom: 1px solid $border-color-light;
-  }
-
-  .el-dialog__body {
-    padding: $spacing-xl;
-  }
 }
 
 :deep(.el-form) {

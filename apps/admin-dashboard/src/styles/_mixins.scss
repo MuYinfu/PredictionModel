@@ -123,12 +123,23 @@
     border-radius: $button-border-radius;
     font-size: $font-size-base;
     
+    // 移除focus状态的outline
+    &:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    
     &--text {
       color: $color-primary;
       font-size: $font-size-sm;
       
       &:hover {
         background-color: rgba($color-primary, 0.1);
+      }
+      
+      &:focus {
+        outline: none !important;
+        box-shadow: none !important;
       }
     }
     

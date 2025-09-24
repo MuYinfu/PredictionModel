@@ -69,40 +69,40 @@ const router = createRouter({
 })
 
 // 路由守卫
-router.beforeEach((to, from, next) => {
-  // 动态导入auth store以避免循环依赖
-  import('../stores/auth').then(({ useAuthStore }) => {
-    const authStore = useAuthStore()
-    const requiresAuth = to.meta.requiresAuth
-
-    // 初始化认证状态
-    authStore.initAuth()
-
-    // 设置页面标题
-    document.title = `${to.meta.title || '追觅管理后台'} - 追觅管理后台`
-
-    // 如果页面需要认证
-    if (requiresAuth) {
-      if (authStore.isAuthenticated) {
-        // 已登录，允许访问
-        next()
-      } else {
-        // 未登录，重定向到登录页
-        next('/login')
-      }
-    } else {
-      // 不需要认证的页面
-      if (
-        authStore.isAuthenticated &&
-        (to.path === '/login' || to.path === '/register')
-      ) {
-        // 已登录用户访问登录/注册页，重定向到首页
-        next('/')
-      } else {
-        next()
-      }
-    }
-  })
-})
+// router.beforeEach((to, from, next) => {
+//   // 动态导入auth store以避免循环依赖
+//   import('../stores/auth').then(({ useAuthStore }) => {
+//     const authStore = useAuthStore()
+//     const requiresAuth = to.meta.requiresAuth
+//
+//     // 初始化认证状态
+//     authStore.initAuth()
+//
+//     // 设置页面标题
+//     document.title = `${to.meta.title || '追觅管理后台'} - 追觅管理后台`
+//
+//     // 如果页面需要认证
+//     if (requiresAuth) {
+//       if (authStore.isAuthenticated) {
+//         // 已登录，允许访问
+//         next()
+//       } else {
+//         // 未登录，重定向到登录页
+//         next('/login')
+//       }
+//     } else {
+//       // 不需要认证的页面
+//       if (
+//         authStore.isAuthenticated &&
+//         (to.path === '/login' || to.path === '/register')
+//       ) {
+//         // 已登录用户访问登录/注册页，重定向到首页
+//         next('/')
+//       } else {
+//         next()
+//       }
+//     }
+//   })
+// })
 
 export default router

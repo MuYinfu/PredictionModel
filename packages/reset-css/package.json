@@ -1,0 +1,41 @@
+{
+  "name": "@ai/reset-css",
+  "version": "1.0.0",
+  "description": "Modern CSS reset styles for consistent cross-browser rendering",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "css",
+    "reset",
+    "normalize",
+    "styles",
+    "cross-browser"
+  ],
+  "author": "Zhuimi Team",
+  "license": "MIT",
+  "devDependencies": {
+    "rollup": "^4.0.0",
+    "@rollup/plugin-typescript": "^11.0.0",
+    "typescript": "^5.0.0"
+  },
+  "peerDependencies": {},
+  "exports": {
+    ".": {
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./reset.css": "./src/reset.css",
+    "./normalize.css": "./src/normalize.css"
+  }
+}

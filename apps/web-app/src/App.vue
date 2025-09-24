@@ -1,14 +1,9 @@
 <script setup lang="ts">
 // Nami AI聊天应用
-import { NMessageProvider } from 'naive-ui'
 </script>
 
 <template>
-  <div id="app">
-    <n-message-provider>
-      <router-view />
-    </n-message-provider>
-  </div>
+  <router-view />
 </template>
 
 <style>

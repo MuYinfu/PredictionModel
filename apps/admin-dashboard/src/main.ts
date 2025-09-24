@@ -3,6 +3,8 @@ import router from './router'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import { pinia } from './stores'
+// 导入重置CSS样式
+import '@ai/reset-css/reset.css'
 import './style.css'
 import App from './App.vue'
 

@@ -1,5 +1,5 @@
 {
-  "name": "@zhuimi/components",
+  "name": "@ai/components",
   "version": "1.0.0",
   "description": "Shared Vue components for Zhuimi project",
   "main": "dist/index.js",

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
+    "@ai/reset-css": "workspace:*",
     "axios": "^1.6.2",
     "element-plus": "^2.4.4",
     "pinia": "^2.1.7",

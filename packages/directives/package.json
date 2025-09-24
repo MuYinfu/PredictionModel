@@ -1,5 +1,5 @@
 {
-  "name": "@zhuimi/directives",
+  "name": "@ai/directives",
   "version": "1.0.0",
   "description": "Shared Vue directives for Zhuimi project",
   "main": "dist/index.js",

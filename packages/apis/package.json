@@ -1,5 +1,5 @@
 {
-  "name": "@zhuimi/apis",
+  "name": "@ai/apis",
   "version": "1.0.0",
   "description": "API client library for Zhuimi project",
   "main": "dist/index.js",

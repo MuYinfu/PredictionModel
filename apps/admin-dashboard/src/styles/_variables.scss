@@ -1,0 +1,105 @@
+// 颜色变量
+$color-primary: #409eff;
+$color-success: #67c23a;
+$color-warning: #e6a23c;
+$color-danger: #f56c6c;
+$color-info: #909399;
+$color-white: #ffffff;
+
+// 背景颜色
+$bg-color: #f5f7fa;
+$bg-color-light: #fafafa;
+$bg-color-white: #ffffff;
+$bg-color-dark: #f0f2f5;
+
+// 文字颜色
+$text-color-primary: #303133;
+$text-color-regular: #606266;
+$text-color-secondary: #909399;
+$text-color-placeholder: #c0c4cc;
+
+// 边框颜色
+$border-color: #dcdfe6;
+$border-color-light: #e4e7ed;
+$border-color-lighter: #ebeef5;
+$border-color-extra-light: #f2f6fc;
+
+// 字体大小
+$font-size-xxl: 20px;
+$font-size-xl: 18px;
+$font-size-lg: 16px;
+$font-size-base: 14px;
+$font-size-sm: 13px;
+$font-size-xs: 12px;
+
+// 字体粗细
+$font-weight-bold: 700;
+$font-weight-medium: 500;
+$font-weight-normal: 400;
+$font-weight-light: 300;
+
+// 行高
+$line-height-primary: 24px;
+$line-height-base: 1.5;
+
+// 字体家族
+$font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+$font-family-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+
+// 间距
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 12px;
+$spacing-lg: 16px;
+$spacing-xl: 20px;
+$spacing-xxl: 24px;
+$spacing-xxxl: 32px;
+
+// 圆角
+$border-radius-base: 4px;
+$border-radius-small: 2px;
+$border-radius-round: 20px;
+$border-radius-circle: 50%;
+
+// 阴影
+$box-shadow-base: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.04);
+$box-shadow-dark: 0 2px 4px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 0, 0, 0.12);
+$box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+
+// 过渡动画
+$transition-base: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+$transition-fade: opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+$transition-md-fade: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+
+// 层级
+$z-index-normal: 1;
+$z-index-top: 1000;
+$z-index-popper: 2000;
+$z-index-header: 1001;
+$z-index-sidebar: 1002;
+
+// 表格相关
+$table-border-color: #ebeef5;
+$table-header-bg: #fafafa;
+$table-row-hover-bg: #f5f7fa;
+
+// 卡片相关
+$card-border-color: #ebeef5;
+$card-border-radius: 4px;
+$card-padding: 20px;
+
+// 按钮相关
+$button-border-radius: 4px;
+$button-padding-vertical: 12px;
+$button-padding-horizontal: 20px;
+
+// 标签相关
+$tag-border-radius: 4px;
+$tag-padding-vertical: 0;
+$tag-padding-horizontal: 10px;
+$tag-height: 32px;
+
+// 响应式断点
+$mobile: 768px;
+$tablet: 1024px;
+$desktop: 1200px;

@@ -1,0 +1,194 @@
+// Element Plus 样式覆盖
+@import 'variables';
+@import 'mixins';
+
+// 全局Element Plus组件样式覆盖
+.el-card {
+  @include card-style;
+  
+  .el-card__header {
+    background-color: $bg-color-light;
+    border-bottom: 1px solid $border-color-lighter;
+    padding: $spacing-lg;
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      
+      h3 {
+        margin: 0;
+        font-size: $font-size-lg;
+        font-weight: $font-weight-medium;
+        color: $text-color-primary;
+      }
+    }
+  }
+  
+  .el-card__body {
+    padding: $spacing-lg;
+  }
+}
+
+.el-table {
+  @include table-style;
+  
+  .el-table__header-wrapper {
+    th {
+      background-color: $bg-color-light;
+      color: $text-color-primary;
+      font-weight: $font-weight-medium;
+    }
+  }
+  
+  .el-table__body-wrapper {
+    tr:hover > td {
+      background-color: $bg-color-light;
+    }
+  }
+}
+
+.el-button {
+  @include button-style;
+  
+  &.el-button--primary {
+    background-color: $color-primary;
+    border-color: $color-primary;
+    
+    &:hover {
+      background-color: lighten($color-primary, 10%);
+      border-color: lighten($color-primary, 10%);
+    }
+  }
+  
+  &.el-button--success {
+    background-color: $color-success;
+    border-color: $color-success;
+    
+    &:hover {
+      background-color: lighten($color-success, 10%);
+      border-color: lighten($color-success, 10%);
+    }
+  }
+  
+  &.el-button--warning {
+    background-color: $color-warning;
+    border-color: $color-warning;
+    
+    &:hover {
+      background-color: lighten($color-warning, 10%);
+      border-color: lighten($color-warning, 10%);
+    }
+  }
+  
+  &.el-button--danger {
+    background-color: $color-danger;
+    border-color: $color-danger;
+    
+    &:hover {
+      background-color: lighten($color-danger, 10%);
+      border-color: lighten($color-danger, 10%);
+    }
+  }
+  
+  &.el-button--text {
+    color: $color-primary;
+    
+    &:hover {
+      color: lighten($color-primary, 10%);
+    }
+  }
+}
+
+.el-tag {
+  @include tag-style;
+  
+  &.el-tag--success {
+    background-color: lighten($color-success, 40%);
+    color: $color-success;
+    border-color: lighten($color-success, 20%);
+  }
+  
+  &.el-tag--warning {
+    background-color: lighten($color-warning, 40%);
+    color: $color-warning;
+    border-color: lighten($color-warning, 20%);
+  }
+  
+  &.el-tag--danger {
+    background-color: lighten($color-danger, 40%);
+    color: $color-danger;
+    border-color: lighten($color-danger, 20%);
+  }
+  
+  &.el-tag--info {
+    background-color: lighten($color-info, 40%);
+    color: $color-info;
+    border-color: lighten($color-info, 20%);
+  }
+}
+
+.el-dialog {
+  border-radius: $border-radius-base;
+  box-shadow: $box-shadow-dark;
+  
+  .el-dialog__header {
+    padding: $spacing-lg;
+    border-bottom: 1px solid $border-color-lighter;
+    
+    .el-dialog__title {
+      font-size: $font-size-lg;
+      font-weight: $font-weight-medium;
+      color: $text-color-primary;
+    }
+  }
+  
+  .el-dialog__body {
+    padding: $spacing-lg;
+  }
+  
+  .el-dialog__footer {
+    padding: $spacing-lg;
+    border-top: 1px solid $border-color-lighter;
+  }
+}
+
+.el-form {
+  @include form-style;
+  
+  .el-form-item__label {
+    color: $text-color-primary;
+    font-weight: $font-weight-medium;
+  }
+  
+  .el-input__inner,
+  .el-textarea__inner {
+    border-color: $border-color;
+    
+    &:focus {
+      border-color: $color-primary;
+    }
+  }
+}
+
+.el-pagination {
+  @include pagination-style;
+  
+  .el-pager li {
+    &.active {
+      background-color: $color-primary;
+      color: $color-white;
+    }
+    
+    &:hover {
+      color: $color-primary;
+    }
+  }
+  
+  .btn-prev,
+  .btn-next {
+    &:hover {
+      color: $color-primary;
+    }
+  }
+}

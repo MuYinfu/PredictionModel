@@ -1,0 +1,87 @@
+{
+  "name": "zhuimi-monorepo",
+  "version": "1.0.0",
+  "description": "Zhuimi monorepo with admin, client and shared packages",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "pnpm run dev:all",
+    "dev:admin": "pnpm --filter admin-dashboard dev",
+    "dev:web": "pnpm --filter web-app dev",
+    "dev:all": "concurrently \"pnpm dev:admin\" \"pnpm dev:web\"",
+    "build": "pnpm run build:packages && pnpm run build:apps",
+    "build:packages": "pnpm --filter @zhuimi/utils build && pnpm --filter @zhuimi/apis build && pnpm --filter @zhuimi/components build && pnpm --filter @zhuimi/directives build && pnpm --filter @zhuimi/assets build",
+    "build:apps": "pnpm --filter admin-dashboard build && pnpm --filter web-app build",
+    "build:admin": "pnpm --filter admin-dashboard build",
+    "build:web": "pnpm --filter web-app build",
+    "preview": "pnpm run preview:all",
+    "preview:admin": "pnpm --filter admin-dashboard preview",
+    "preview:web": "pnpm --filter web-app preview",
+    "preview:all": "concurrently \"pnpm preview:admin\" \"pnpm preview:web\"",
+    "lint": "eslint . --ext .js,.ts,.vue",
+    "lint:fix": "eslint . --ext .js,.ts,.vue --fix",
+    "lint:apps": "pnpm --filter admin-dashboard lint && pnpm --filter web-app lint",
+    "lint:packages": "eslint packages --ext .js,.ts,.vue",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "type-check": "pnpm run type-check:all",
+    "type-check:admin": "pnpm --filter admin-dashboard type-check",
+    "type-check:web": "pnpm --filter web-app type-check",
+    "type-check:packages": "pnpm --filter @zhuimi/utils type-check && pnpm --filter @zhuimi/apis type-check && pnpm --filter @zhuimi/components type-check && pnpm --filter @zhuimi/directives type-check && pnpm --filter @zhuimi/assets type-check",
+    "type-check:all": "pnpm run type-check:packages && pnpm run type-check:admin && pnpm run type-check:web",
+    "test": "pnpm run test:all",
+    "test:admin": "pnpm --filter admin-dashboard test",
+    "test:web": "pnpm --filter web-app test",
+    "test:all": "pnpm run test:admin && pnpm run test:web",
+    "clean": "pnpm run clean:all",
+    "clean:admin": "pnpm --filter admin-dashboard clean",
+    "clean:web": "pnpm --filter web-app clean",
+    "clean:packages": "pnpm --filter @zhuimi/utils clean && pnpm --filter @zhuimi/apis clean && pnpm --filter @zhuimi/components clean && pnpm --filter @zhuimi/directives clean && pnpm --filter @zhuimi/assets clean",
+    "clean:all": "pnpm run clean:packages && pnpm run clean:admin && pnpm run clean:web",
+    "prepare": "husky install",
+    "commit": "git-cz"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^18.4.3",
+    "@commitlint/config-conventional": "^18.4.3",
+    "@typescript-eslint/eslint-plugin": "^8.44.1",
+    "@typescript-eslint/parser": "^8.44.1",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "@vue/eslint-config-typescript": "^12.0.0",
+    "commitizen": "^4.3.0",
+    "concurrently": "^8.2.2",
+    "cz-conventional-changelog": "^3.3.0",
+    "eslint": "^8.55.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "eslint-plugin-vue": "^9.19.2",
+    "husky": "^8.0.3",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.6.2"
+  },
+  "config": {
+    "commitizen": {
+      "path": "./node_modules/cz-conventional-changelog"
+    }
+  },
+  "lint-staged": {
+    "apps/**/*.{js,ts,vue}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "packages/**/*.{js,ts,vue}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{js,ts,vue,json,md}": [
+      "prettier --write"
+    ]
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}

@@ -1,0 +1,296 @@
+// 导入变量
+@import 'variables';
+
+// 清除浮动
+@mixin clearfix {
+  &::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+}
+
+// 文本省略号
+@mixin text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 多行文本省略号
+@mixin text-ellipsis-multiline($lines: 2) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// 居中对齐
+@mixin center-flex {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// 垂直居中
+@mixin center-vertical {
+  display: flex;
+  align-items: center;
+}
+
+// 水平居中
+@mixin center-horizontal {
+  display: flex;
+  justify-content: center;
+}
+
+// 绝对定位居中
+@mixin absolute-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+// 页面容器
+@mixin page-container {
+  min-height: 100vh;
+}
+
+// 卡片样式
+@mixin card-style {
+  background-color: $bg-color-white;
+  border: 1px solid $card-border-color;
+  border-radius: $card-border-radius;
+  box-shadow: none;
+  
+  .el-card__header {
+    padding: $spacing-lg $spacing-xl;
+    border-bottom: 1px solid $border-color-lighter;
+    background-color: $bg-color-white;
+    font-weight: $font-weight-medium;
+    color: $text-color-primary;
+  }
+  
+  .el-card__body {
+    padding: $spacing-xl;
+  }
+}
+
+// 表格样式
+@mixin table-style {
+  .el-table {
+    border: none;
+    
+    .el-table__header-wrapper {
+      .el-table__header {
+        th {
+          background-color: $table-header-bg;
+          color: $text-color-regular;
+          font-weight: $font-weight-medium;
+          border-bottom: 1px solid $table-border-color;
+          padding: $spacing-md $spacing-lg;
+        }
+      }
+    }
+    
+    .el-table__body-wrapper {
+      .el-table__body {
+        tr {
+          &:hover {
+            background-color: $table-row-hover-bg;
+          }
+          
+          td {
+            border-bottom: 1px solid $table-border-color;
+            padding: $spacing-md $spacing-lg;
+            color: $text-color-primary;
+          }
+        }
+      }
+    }
+    
+    &::before {
+      display: none;
+    }
+  }
+}
+
+// 按钮样式
+@mixin button-style {
+  .el-button {
+    border-radius: $button-border-radius;
+    font-size: $font-size-base;
+    
+    &--text {
+      color: $color-primary;
+      font-size: $font-size-sm;
+      
+      &:hover {
+        background-color: rgba($color-primary, 0.1);
+      }
+    }
+    
+    &--primary {
+      background-color: $color-primary;
+      border-color: $color-primary;
+    }
+    
+    &--success {
+      background-color: $color-success;
+      border-color: $color-success;
+    }
+    
+    &--warning {
+      background-color: $color-warning;
+      border-color: $color-warning;
+    }
+    
+    &--danger {
+      background-color: $color-danger;
+      border-color: $color-danger;
+    }
+  }
+}
+
+// 标签样式
+@mixin tag-style {
+  .el-tag {
+    border-radius: $tag-border-radius;
+    height: $tag-height;
+    line-height: $tag-height;
+    padding: $tag-padding-vertical $tag-padding-horizontal;
+    font-size: $font-size-sm;
+    border: none;
+    
+    &.el-tag--success {
+      background-color: rgba($color-success, 0.1);
+      color: $color-success;
+    }
+    
+    &.el-tag--warning {
+      background-color: rgba($color-warning, 0.1);
+      color: $color-warning;
+    }
+    
+    &.el-tag--danger {
+      background-color: rgba($color-danger, 0.1);
+      color: $color-danger;
+    }
+    
+    &.el-tag--info {
+      background-color: rgba($color-info, 0.1);
+      color: $color-info;
+    }
+  }
+}
+
+// 表单样式
+@mixin form-style {
+  .el-form {
+    .el-form-item {
+      margin-bottom: $spacing-lg;
+      
+      .el-form-item__label {
+        color: $text-color-regular;
+        font-weight: $font-weight-medium;
+      }
+      
+      .el-form-item__content {
+        .el-input,
+        .el-select,
+        .el-date-picker {
+          width: 100%;
+        }
+      }
+    }
+  }
+}
+
+// 分页样式
+@mixin pagination-style {
+  .pagination-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: $spacing-xl;
+    padding: $spacing-lg 0;
+    width: 100%;
+  }
+}
+
+// 筛选区域样式
+@mixin filter-section-style {
+  .filter-section {
+    padding: $spacing-lg $spacing-xl;
+    background-color: $bg-color-white;
+    border-bottom: 1px solid $border-color-lighter;
+    
+    .el-form {
+      .el-form-item {
+        margin-bottom: $spacing-md;
+        margin-right: $spacing-lg;
+        
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+    }
+  }
+}
+
+// 响应式断点
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == mobile {
+    @media (max-width: 767px) {
+      @content;
+    }
+  }
+  @if $breakpoint == tablet {
+    @media (min-width: 768px) and (max-width: 1023px) {
+      @content;
+    }
+  }
+  @if $breakpoint == desktop {
+    @media (min-width: 1024px) {
+      @content;
+    }
+  }
+}
+
+// 动画效果
+@mixin fade-in($duration: 0.3s) {
+  animation: fadeIn $duration ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+// 滚动条样式
+@mixin scrollbar-style {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: $bg-color-light;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: $border-color;
+    border-radius: 3px;
+    
+    &:hover {
+      background: $border-color-light;
+    }
+  }
+}

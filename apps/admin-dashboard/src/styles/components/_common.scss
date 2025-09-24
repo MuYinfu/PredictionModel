@@ -1,0 +1,135 @@
+// 通用组件样式
+@import '../variables';
+@import '../mixins';
+
+// 加载状态
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: $spacing-xl;
+  color: $text-color-secondary;
+}
+
+// 空状态
+.empty-state {
+  text-align: center;
+  padding: $spacing-xxxl;
+  color: $text-color-secondary;
+  
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: $spacing-lg;
+    opacity: 0.5;
+  }
+  
+  .empty-text {
+    font-size: $font-size-base;
+    margin-bottom: $spacing-md;
+  }
+  
+  .empty-description {
+    font-size: $font-size-sm;
+    color: $text-color-placeholder;
+  }
+}
+
+// 状态标签
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: $border-radius-small;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  
+  &.status-active {
+    background-color: lighten($color-success, 40%);
+    color: $color-success;
+  }
+  
+  &.status-inactive {
+    background-color: lighten($color-danger, 40%);
+    color: $color-danger;
+  }
+  
+  &.status-pending {
+    background-color: lighten($color-warning, 40%);
+    color: $color-warning;
+  }
+}
+
+// 操作按钮组
+.action-buttons {
+  display: flex;
+  gap: $spacing-sm;
+  
+  .el-button {
+    padding: 4px 8px;
+    font-size: $font-size-xs;
+  }
+}
+
+// 搜索框
+.search-box {
+  .el-input {
+    width: 300px;
+    
+    .el-input__inner {
+      border-radius: $border-radius-base;
+    }
+  }
+}
+
+// 筛选区域
+.filter-section {
+  @include filter-section;
+  
+  .filter-item {
+    margin-right: $spacing-lg;
+    margin-bottom: $spacing-md;
+    
+    .filter-label {
+      display: inline-block;
+      width: 80px;
+      text-align: right;
+      margin-right: $spacing-sm;
+      color: $text-color-regular;
+      font-size: $font-size-sm;
+    }
+  }
+}
+
+// 统计卡片
+.stat-card {
+  background: $bg-color-white;
+  border-radius: $border-radius-base;
+  padding: $spacing-lg;
+  box-shadow: $box-shadow-light;
+  border: 1px solid $border-color-lighter;
+  
+  .stat-title {
+    font-size: $font-size-sm;
+    color: $text-color-secondary;
+    margin-bottom: $spacing-sm;
+  }
+  
+  .stat-value {
+    font-size: $font-size-xxl;
+    font-weight: $font-weight-bold;
+    color: $text-color-primary;
+    margin-bottom: $spacing-xs;
+  }
+  
+  .stat-change {
+    font-size: $font-size-xs;
+    
+    &.positive {
+      color: $color-success;
+    }
+    
+    &.negative {
+      color: $color-danger;
+    }
+  }
+}

@@ -1,0 +1,9 @@
+dist
+node_modules
+.rollup.cache
+*.d.ts
+auto-imports.d.ts
+components.d.ts
+pnpm-lock.yaml
+.husky
+.git

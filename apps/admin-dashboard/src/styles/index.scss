@@ -1,0 +1,9 @@
+// 主SCSS入口文件
+// 统一导入所有样式文件
+
+// 1. 导入变量和混合器
+@import 'variables';
+@import 'mixins';
+
+// 2. 导入全局样式
+@import 'global';

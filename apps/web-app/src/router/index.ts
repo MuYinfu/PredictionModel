@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/chat',
+    redirect: '/home',
   },
   {
     path: '/login',
@@ -20,6 +20,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/Home/index.vue'),
     meta: {
       title: '首页',
+      requiresAuth: true,
     },
   },
 ]
@@ -29,22 +30,17 @@ const router = createRouter({
   routes,
 })
 
-// 路由守卫
+// 简易路由守卫
 // router.beforeEach((to, _from, next) => {
 //   const token = localStorage.getItem('token')
 //
-//   // 如果路由需要认证
-//   if (to.meta.requiresAuth) {
-//     if (!token) {
-//       // 没有token，跳转到登录页
-//       next('/login')
-//       return
-//     }
+//   if (to.meta?.requiresAuth && !token) {
+//     next('/login')
+//     return
 //   }
 //
-//   // 如果已登录用户访问登录页，跳转到聊天页
 //   if (to.path === '/login' && token) {
-//     next('/chat')
+//     next('/home')
 //     return
 //   }
 //

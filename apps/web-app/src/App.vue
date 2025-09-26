@@ -7,6 +7,23 @@
 </template>
 
 <style>
+/* 设计系统变量 */
+:root {
+  --bg-gray: #f5f5f5;
+  --panel-bg: #ffffff;
+  --border: #eef0f3;
+  --primary: #546bf6;
+  --primary-weak: #eef2ff;
+  --text-strong: #111827;
+  --text: #333333;
+  --text-weak: #6b7280;
+  --muted: #9aa0ab;
+  --radius-lg: 16px;
+  --radius-md: 10px;
+  --radius-sm: 8px;
+  --shadow-card: 0 8px 28px rgba(17, 31, 44, 0.06);
+}
+
 /* 全局样式重置 */
 * {
   margin: 0;
@@ -22,7 +39,7 @@ body {
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f5f5f5;
+  background-color: var(--bg-gray);
 }
 
 #app {

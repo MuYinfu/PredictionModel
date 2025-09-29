@@ -10,17 +10,33 @@
         </div>
       </template>
 
+      <!-- 搜索区域 -->
+      <div class="search-area" style="margin-bottom: 16px">
+        <el-form :model="searchForm" inline>
+          <el-form-item label="用户名">
+            <el-input
+              v-model="searchForm.username"
+              placeholder="请输入用户名"
+              clearable
+              style="width: 200px"
+              @keyup.enter="handleSearch"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" @click="handleSearch">搜索</el-button>
+            <el-button @click="handleReset">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
       <!-- 用户表格 -->
-      <el-table :data="users" style="width: 100%" border>
+      <el-table v-loading="loading" :data="users" style="width: 100%" border>
         <el-table-column prop="id" label="用户ID" width="120" align="left" />
         <el-table-column prop="username" label="用户名" width="180" />
         <el-table-column prop="role" label="角色" width="150">
           <template #default="scope">
-            <el-tag
-              :type="scope.row.role === 'super_admin' ? 'danger' : 'primary'"
-              size="small"
-            >
-              {{ getRoleText(scope.row.role) }}
+            <el-tag size="small">
+              {{ scope.row.role_name }}
             </el-tag>
           </template>
         </el-table-column>
@@ -32,10 +48,10 @@
         >
           <template #default="scope">
             <el-tag
-              :type="scope.row.status === 'active' ? 'success' : 'info'"
+              :type="scope.row.status === 0 ? 'success' : 'info'"
               size="small"
             >
-              {{ scope.row.status === 'active' ? '正常' : '禁用' }}
+              {{ scope.row.status === 0 ? '启用' : '禁用' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -45,11 +61,21 @@
               设置
             </el-button>
             <el-button
+              v-if="scope.row.status === 0"
               type="text"
               size="small"
-              @click="handleEditPermissions(scope.row)"
+              @click="handleBanUser(scope.row)"
             >
               禁用
+            </el-button>
+
+            <el-button
+              v-if="scope.row.status === 1"
+              type="text"
+              size="small"
+              @click="handleEnableUser(scope.row)"
+            >
+              启用
             </el-button>
             <el-button
               type="text"
@@ -62,13 +88,26 @@
             <el-button
               type="text"
               size="small"
-              @click="handleDelete(scope.row)"
+              @click="handleResetPassword(scope.row)"
             >
               重置密码
             </el-button>
           </template>
         </el-table-column>
       </el-table>
+
+      <!-- 分页 -->
+      <div class="pagination-area" style="margin-top: 16px; text-align: right">
+        <el-pagination
+          v-model:page-size="pagination.page_size"
+          :current-page="pagination.page"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </el-card>
 
     <!-- 创建用户弹窗 -->
@@ -102,14 +141,24 @@
           />
         </el-form-item>
 
+        <el-form-item label="确认密码" prop="password2">
+          <el-input
+            v-model="createForm.password2"
+            type="password"
+            placeholder="请再次输入密码"
+            show-password
+            clearable
+          />
+        </el-form-item>
+
         <el-form-item label="角色" prop="role">
           <el-radio-group v-model="createForm.role">
-            <el-radio value="super_admin">超级管理员</el-radio>
-            <el-radio value="admin">管理员</el-radio>
+            <el-radio :value="1">管理员</el-radio>
+            <el-radio :value="0">普通用户</el-radio>
           </el-radio-group>
         </el-form-item>
 
-        <el-form-item label="访问权限">
+        <el-form-item label="访问权限" prop="permissions">
           <el-checkbox-group v-model="createForm.permissions">
             <el-checkbox value="dashboard">DS平台</el-checkbox>
             <el-checkbox value="users">预测平台</el-checkbox>
@@ -148,12 +197,12 @@
 
         <el-form-item label="角色">
           <el-radio-group v-model="editForm.role">
-            <el-radio value="super_admin">超级管理员</el-radio>
-            <el-radio value="admin">管理员</el-radio>
+            <el-radio :value="1">管理员</el-radio>
+            <el-radio :value="0">普通用户</el-radio>
           </el-radio-group>
         </el-form-item>
 
-        <el-form-item label="访问权限">
+        <el-form-item label="访问权限" prop="permissions">
           <el-checkbox-group v-model="editForm.permissions">
             <el-checkbox value="dashboard">DS平台</el-checkbox>
             <el-checkbox value="users">预测平台</el-checkbox>
@@ -168,6 +217,50 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 重置密码弹窗 -->
+    <el-dialog
+      v-model="resetPasswordDialogVisible"
+      title="重置密码"
+      width="400px"
+      :before-close="handleResetPasswordDialogClose"
+    >
+      <el-form
+        ref="resetPasswordFormRef"
+        :model="resetPasswordForm"
+        :rules="resetPasswordRules"
+        label-width="80px"
+      >
+        <el-form-item label="新密码" prop="password">
+          <el-input
+            v-model="resetPasswordForm.password"
+            type="password"
+            placeholder="请输入新密码"
+            clearable
+            show-password
+          />
+        </el-form-item>
+
+        <el-form-item label="确认密码" prop="password2">
+          <el-input
+            v-model="resetPasswordForm.password2"
+            type="password"
+            placeholder="请再次输入新密码"
+            clearable
+            show-password
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="handleResetPasswordDialogClose">取消</el-button>
+          <el-button type="primary" @click="handleSubmitResetPassword"
+            >确定</el-button
+          >
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -175,53 +268,71 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
+import {
+  userList,
+  userAdd,
+  userSave,
+  userDelete,
+  userBan,
+  userReset,
+} from '@/api/user'
+import type {
+  UserItem,
+  UserListParams,
+  CreateUserParams,
+  UpdateUserParams,
+  DeleteUserParams,
+  ResetPasswordParams,
+  UserBanParams,
+} from '@/types/user'
 
-interface User {
-  id: number
-  username: string
-  role: 'super_admin' | 'admin'
-  status: 'active' | 'inactive'
-  permissions: string[]
-}
+const users = ref<UserItem[]>([])
+const loading = ref(false)
+const total = ref(0)
 
-interface CreateForm {
-  username: string
-  password: string
-  role: 'super_admin' | 'admin'
-  permissions: string[]
-}
+// 分页参数
+const pagination = reactive({
+  page: 1,
+  page_size: 10,
+})
 
-interface EditForm {
-  username: string
-  role: 'super_admin' | 'admin'
-  permissions: string[]
-}
-
-const users = ref<User[]>([])
+// 搜索参数
+const searchForm = reactive({
+  username: '',
+})
 
 // 弹窗控制
 const createDialogVisible = ref(false)
 const editDialogVisible = ref(false)
+const resetPasswordDialogVisible = ref(false)
 
 // 表单引用
 const createFormRef = ref<FormInstance>()
 const editFormRef = ref<FormInstance>()
+const resetPasswordFormRef = ref<FormInstance>()
 
 // 表单数据
-const createForm = reactive<CreateForm>({
+const createForm = reactive({
   username: '',
   password: '',
-  role: 'admin',
-  permissions: [],
+  password2: '',
+  role: 1, // 默认管理员
+  permissions: [] as string[],
 })
 
-const editForm = reactive<EditForm>({
+const editForm = reactive({
   username: '',
-  role: 'admin',
-  permissions: [],
+  role: 1, // 默认管理员
+  permissions: [] as string[],
 })
 
-const currentEditUser = ref<User | null>(null)
+const resetPasswordForm = reactive({
+  password: '',
+  password2: '',
+})
+
+const currentEditUser = ref<UserItem | null>(null)
+const currentResetPasswordUser = ref<UserItem | null>(null)
 
 // 表单验证规则
 const createRules: FormRules = {
@@ -238,7 +349,35 @@ const createRules: FormRules = {
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
   ],
+  password2: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    {
+      validator: (rule: any, value: string, callback: any) => {
+        if (value !== createForm.password) {
+          callback(new Error('两次输入的密码不一致'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
+  permissions: [
+    {
+      type: 'array',
+      required: true,
+      message: '请至少选择一个访问权限',
+      trigger: 'change',
+      validator: (rule: any, value: string[], callback: any) => {
+        if (!value || value.length === 0) {
+          callback(new Error('请至少选择一个访问权限'))
+        } else {
+          callback()
+        }
+      },
+    },
+  ],
 }
 
 const editRules: FormRules = {
@@ -251,45 +390,85 @@ const editRules: FormRules = {
       trigger: 'blur',
     },
   ],
+  permissions: [
+    {
+      required: true,
+      message: '请至少选择一个访问权限',
+      trigger: 'change',
+      validator: (rule: any, value: string[], callback: any) => {
+        if (!value || value.length === 0) {
+          callback(new Error('请至少选择一个访问权限'))
+        } else {
+          callback()
+        }
+      },
+    },
+  ],
 }
 
-// 模拟用户数据
-const mockUsers: User[] = [
-  {
-    id: 123456,
-    username: 'admin',
-    role: 'super_admin',
-    status: 'active',
-    permissions: ['dashboard', 'users'],
-  },
-  {
-    id: 123456,
-    username: 'lijun',
-    role: 'admin',
-    status: 'active',
-    permissions: ['dashboard'],
-  },
-  {
-    id: 123456,
-    username: 'jiangbaoshi',
-    role: 'admin',
-    status: 'active',
-    permissions: ['dashboard', 'users'],
-  },
-]
-
-// 获取角色文本
-const getRoleText = (role: string) => {
-  const roleMap: Record<string, string> = {
-    super_admin: '超级管理员',
-    admin: '管理员',
-  }
-  return roleMap[role] || role
+const resetPasswordRules: FormRules = {
+  password: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
+  ],
+  password2: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    {
+      validator: (rule: any, value: string, callback: any) => {
+        if (value !== resetPasswordForm.password) {
+          callback(new Error('两次输入的密码不一致'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
 }
 
 // 加载用户数据
 const loadUsers = () => {
-  users.value = mockUsers
+  loading.value = true
+  const params: UserListParams = {
+    page: pagination.page,
+    page_size: pagination.page_size,
+    username: searchForm.username,
+  }
+
+  userList(params)
+    .then(res => {
+      users.value = res.list
+      total.value = res.num
+    })
+    .finally(() => {
+      loading.value = false
+    })
+}
+
+// 搜索用户
+const handleSearch = () => {
+  pagination.page = 1 // 重置到第一页
+  loadUsers()
+}
+
+// 重置搜索
+const handleReset = () => {
+  searchForm.username = ''
+  pagination.page = 1
+  loadUsers()
+}
+
+// 分页大小改变
+const handleSizeChange = (size: number) => {
+  pagination.page_size = size
+  pagination.page = 1
+  loadUsers()
+}
+
+// 当前页改变
+const handleCurrentChange = (page: number) => {
+  pagination.page = page // API 使用 1 基础的页码
+  loadUsers()
 }
 
 // 添加用户
@@ -298,94 +477,112 @@ const handleAddUser = () => {
 }
 
 // 编辑用户
-const handleEdit = (user: User) => {
+const handleEdit = (user: UserItem) => {
   currentEditUser.value = user
   editForm.username = user.username
-  editForm.role = user.role
-  editForm.permissions = [...user.permissions]
+  editForm.role = user.role_id
+  editForm.permissions = ['dashboard'] // 默认权限
   editDialogVisible.value = true
 }
 
-// 编辑权限（与编辑用户相同）
-const handleEditPermissions = (user: User) => {
-  handleEdit(user)
+// 删除用户
+const handleDelete = (user: UserItem) => {
+  ElMessageBox.confirm(`确定要删除用户 ${user.username} 吗？`, '确认删除', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+    callback: () => {
+      const params: DeleteUserParams = {
+        id: user.id,
+      }
+      userDelete(params).then(() => {
+        ElMessage.success('删除成功')
+        loadUsers() // 重新加载用户列表
+      })
+    },
+  })
 }
 
-// 删除用户
-const handleDelete = async (user: User) => {
-  try {
-    await ElMessageBox.confirm(
-      `确定要删除用户 ${user.username} 吗？`,
-      '确认删除',
-      {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
+// 禁用用户
+const handleBanUser = async (user: UserItem) => {
+  ElMessageBox.confirm(`确定要禁用用户 ${user.username} 吗？`, '确认禁用', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+    callback: () => {
+      const params: UserBanParams = {
+        id: user.id,
+        status: 1,
       }
-    )
+      userBan(params).then(() => {
+        ElMessage.success('禁用成功')
+        loadUsers()
+      })
+    },
+  })
+}
 
-    const index = users.value.findIndex(u => u.id === user.id)
-    if (index > -1) {
-      users.value.splice(index, 1)
-      ElMessage.success('删除成功')
-    }
-  } catch {
-    ElMessage.info('已取消删除')
-  }
+// 启用用户
+const handleEnableUser = async (user: UserItem) => {
+  ElMessageBox.confirm(`确定要启用用户 ${user.username} 吗？`, '确认启用', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning',
+    callback: () => {
+      const params: UserBanParams = {
+        id: user.id,
+        status: 0,
+      }
+
+      userBan(params).then(() => {
+        ElMessage.success('启用成功')
+        loadUsers() // 重新加载用户列表
+      })
+    },
+  })
 }
 
 // 创建用户
-const handleCreateUser = async () => {
+const handleCreateUser = () => {
   if (!createFormRef.value) return
 
-  try {
-    const valid = await createFormRef.value.validate()
-    if (!valid) return
+  createFormRef.value.validate(valid => {
+    if (valid) {
+      const params: CreateUserParams = {
+        username: createForm.username,
+        password: createForm.password,
+        password2: createForm.password2,
+        role_id: createForm.role,
+      }
 
-    const newUser: User = {
-      id: Date.now(),
-      username: createForm.username,
-      role: createForm.role,
-      status: 'active',
-      permissions: [...createForm.permissions],
+      userAdd(params).then(() => {
+        ElMessage.success('创建用户成功')
+        handleCreateDialogClose()
+        loadUsers() // 重新加载用户列表
+      })
     }
-
-    users.value.push(newUser)
-    ElMessage.success('创建用户成功')
-    handleCreateDialogClose()
-  } catch (error) {
-    console.error('创建用户失败:', error)
-  }
+  })
 }
 
 // 更新用户
-const handleUpdateUser = async () => {
+const handleUpdateUser = () => {
   if (!editFormRef.value || !currentEditUser.value) return
 
-  try {
-    const valid = await editFormRef.value.validate()
-    if (!valid) return
+  editFormRef.value.validate(valid => {
+    if (!valid || !currentEditUser.value) return
 
-    const userIndex = users.value.findIndex(
-      u => u.id === currentEditUser.value!.id
-    )
-    if (userIndex > -1) {
-      const existingUser = users.value[userIndex]
-      if (existingUser) {
-        users.value[userIndex] = {
-          id: existingUser.id,
-          username: editForm.username,
-          role: editForm.role,
-          status: existingUser.status,
-          permissions: [...editForm.permissions],
-        }
-        ElMessage.success('更新用户成功')
-        handleEditDialogClose()
-      }
+    const params: UpdateUserParams = {
+      id: currentEditUser.value.id,
+      username: editForm.username,
+      role_id: editForm.role,
     }
-  } catch (error) {
-    console.error('更新用户失败:', error)
-  }
+
+    userSave(params).then(() => {
+      ElMessage.success('更新用户成功')
+      handleEditDialogClose()
+      loadUsers() // 重新加载用户列表
+    })
+  })
 }
 
 // 关闭创建弹窗
@@ -409,6 +606,41 @@ const handleEditDialogClose = () => {
     username: '',
     role: 'admin',
     permissions: [],
+  })
+}
+
+// 重置密码
+const handleResetPassword = (user: UserItem) => {
+  currentResetPasswordUser.value = user
+  resetPasswordDialogVisible.value = true
+}
+
+// 提交重置密码
+const handleSubmitResetPassword = () => {
+  if (!resetPasswordFormRef.value || !currentResetPasswordUser.value) return
+
+  resetPasswordFormRef.value.validate(async valid => {
+    if (!valid || !currentResetPasswordUser.value) return
+    const params: ResetPasswordParams = {
+      id: currentResetPasswordUser.value.id,
+      password: resetPasswordForm.password,
+      password2: resetPasswordForm.password2,
+    }
+    userReset(params).then(() => {
+      ElMessage.success('密码重置成功')
+      handleResetPasswordDialogClose()
+    })
+  })
+}
+
+// 关闭重置密码弹窗
+const handleResetPasswordDialogClose = () => {
+  resetPasswordDialogVisible.value = false
+  resetPasswordFormRef.value?.resetFields()
+  currentResetPasswordUser.value = null
+  Object.assign(resetPasswordForm, {
+    password: '',
+    password2: '',
   })
 }
 
@@ -465,5 +697,10 @@ onMounted(() => {
   .el-checkbox {
     margin-right: 0;
   }
+}
+
+.pagination-area {
+  display: flex;
+  justify-content: center;
 }
 </style>

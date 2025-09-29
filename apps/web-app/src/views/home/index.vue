@@ -2,13 +2,16 @@
   <div class="home">
     <!--侧边栏-->
     <side
-      class="side"
+      class="home-side"
       :is-collapsed="isCollapsed"
       @toggle-sidebar="toggleSidebar"
     ></side>
     <!--内容-->
-    <div class="content" :class="{ expanded: isCollapsed }">
-      <content></content>
+    <div class="home-content" :class="{ expanded: isCollapsed }">
+      <content
+        :is-collapsed="isCollapsed"
+        @toggle-sidebar="toggleSidebar"
+      ></content>
     </div>
   </div>
 </template>
@@ -31,7 +34,7 @@ const toggleSidebar = () => {
   display: flex;
 }
 
-.side {
+.home-side {
   transition: width 0.3s ease;
 
   &.collapsed {
@@ -40,9 +43,12 @@ const toggleSidebar = () => {
   }
 }
 
-.content {
+.home-content {
   flex: 1;
   transition: margin-left 0.3s ease;
+  background: white;
+  padding: 0 12px;
+  position: relative;
 
   &.expanded {
     margin-left: 0;

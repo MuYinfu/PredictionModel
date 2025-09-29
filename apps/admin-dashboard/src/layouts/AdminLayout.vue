@@ -81,8 +81,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
+import { localStorage } from '@ai/cache'
 import {
   User,
   UserFilled,
@@ -95,9 +95,12 @@ import ResetPasswordDialog from '@/components/ResetPasswordDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 
-const userInfo = computed(() => authStore.userInfo)
+const userInfo = computed(() => {
+  return {
+    username: 'admin',
+  }
+})
 const showResetPasswordDialog = ref(false)
 
 const handleCommand = (command: string) => {
@@ -119,12 +122,13 @@ const handleResetPasswordSuccess = () => {
   ElMessage.success('密码重置成功，请重新登录')
   // 重置密码成功后，清除登录状态并跳转到登录页
   setTimeout(() => {
-    handleLogout()
+    localStorage.remove('token')
+    router.push('/login')
   }, 1500)
 }
 
 const handleLogout = () => {
-  authStore.logout()
+  localStorage.remove('token')
   ElMessage.success('已退出登录')
   router.push('/login')
 }

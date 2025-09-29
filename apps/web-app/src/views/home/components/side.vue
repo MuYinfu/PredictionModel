@@ -1,34 +1,17 @@
 <template>
   <div class="sidebar" :class="{ collapsed: props.isCollapsed }">
-    <!-- 收起状态下的简洁视图 -->
-    <!-- <div v-if="props.isCollapsed" class="collapsed-view">
-      <el-tooltip content="点击展开侧边栏" placement="right" effect="dark">
-        <div class="toggle-btn" @click="handleToggle">
-          <img src="../../../assets/image/z.png" alt="展开" />
-        </div>
-      </el-tooltip>
-
-      <el-tooltip content="开启新对话" placement="right" effect="dark">
-        <div class="new-chat-btn" @click="handleNewChat">
-          <img src="../../../assets/image/xx.png" alt="新对话" />
-        </div>
-      </el-tooltip>
-    </div> -->
-
     <!-- 展开状态下的完整视图 -->
     <div class="expanded-view">
       <!--头部-->
       <div class="top">
         <img src="../../../assets/image/logo.svg" alt="" class="logo" />
-        <el-tooltip content="点击收起侧边栏" placement="left" effect="dark">
-          <div class="pickup" @click="handleToggle">
-            <img src="../../../assets/image/z.png" alt="收起" />
-          </div>
-        </el-tooltip>
+        <div class="pickup" @click="handleToggle">
+          <img src="../../../assets/image/z.png" alt="收起" />
+        </div>
       </div>
       <!--内容-->
       <div class="middle">
-        <div class="new">
+        <div class="new" :class="{ collapsed: props.isCollapsed }">
           <img src="../../../assets/image/xx.png" alt="" />
           <span>开启新对话</span>
         </div>
@@ -106,13 +89,13 @@ interface Props {
   isCollapsed: boolean
 }
 
+// 接收 props
+const props = defineProps<Props>()
+
 // 定义 emits
 const emit = defineEmits<{
   'toggle-sidebar': []
 }>()
-
-// 接收 props
-const props = defineProps<Props>()
 
 // 悬浮状态管理
 const isLogoutHovered = ref(false)
@@ -278,7 +261,7 @@ onUnmounted(() => {
     justify-content: space-between;
 
     .top {
-      height: 59px;
+      margin-top: 5px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -297,7 +280,6 @@ onUnmounted(() => {
       .pickup {
         width: 34px;
         height: 34px;
-        background: #f1f3f5;
         border-radius: 50%;
         display: flex;
         justify-content: center;
@@ -305,6 +287,10 @@ onUnmounted(() => {
         cursor: pointer;
         transition: background-color 0.2s ease;
         cursor: pointer;
+
+        &:hover {
+          background: #f1f3f5;
+        }
 
         img {
           width: 16px;
@@ -337,6 +323,11 @@ onUnmounted(() => {
         justify-content: center;
         cursor: pointer;
         margin: 0 auto;
+        opacity: 1;
+
+        &.collapsed {
+          opacity: 0;
+        }
 
         img {
           width: 17px;

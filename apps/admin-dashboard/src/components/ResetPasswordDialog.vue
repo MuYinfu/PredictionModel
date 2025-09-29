@@ -58,6 +58,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { resetPassword } from '@/api/auth'
 
 interface Props {
   modelValue: boolean
@@ -89,11 +90,11 @@ const rules: FormRules = {
   newPassword: [
     { required: true, message: '请输入新密码', trigger: 'blur' },
     { min: 6, message: '密码长度不能少于6位', trigger: 'blur' },
-    {
-      pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,}$/,
-      message: '密码必须包含大小写字母和数字',
-      trigger: 'blur',
-    },
+    // {
+    //   pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]{6,}$/,
+    //   message: '密码必须包含大小写字母和数字',
+    //   trigger: 'blur',
+    // },
   ],
   confirmPassword: [
     { required: true, message: '请确认新密码', trigger: 'blur' },
@@ -140,31 +141,25 @@ const handleClose = () => {
 }
 
 // 提交表单
-const handleSubmit = async () => {
+const handleSubmit = () => {
   if (!formRef.value) return
-
-  try {
-    await formRef.value.validate()
-    loading.value = true
-
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 1000))
-
-    // 这里应该调用实际的重置密码API
-    // await resetPasswordAPI({
-    //   currentPassword: form.currentPassword,
-    //   newPassword: form.newPassword
-    // })
-
-    ElMessage.success('密码重置成功')
-    emit('success')
-    handleClose()
-  } catch (error) {
-    console.error('密码重置失败:', error)
-    ElMessage.error('密码重置失败，请检查当前密码是否正确')
-  } finally {
-    loading.value = false
-  }
+  formRef.value.validate(valid => {
+    if (valid) {
+      resetPassword({
+        old_password: form.currentPassword,
+        password: form.newPassword,
+        password2: form.confirmPassword,
+      })
+        .then(() => {
+          ElMessage.success('密码重置成功')
+          emit('success')
+          handleClose()
+        })
+        .finally(() => {
+          loading.value = false
+        })
+    }
+  })
 }
 </script>
 

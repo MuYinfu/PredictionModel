@@ -10,32 +10,13 @@
         </div>
       </template>
 
-      <el-table :data="roles" style="width: 100%" border>
+      <el-table v-loading="loading" :data="roles" style="width: 100%" border>
         <el-table-column
           prop="name"
           label="角色名称"
-          width="180"
+          min-width="180"
           align="left"
         />
-        <el-table-column
-          prop="description"
-          label="描述"
-          min-width="200"
-          align="left"
-        />
-        <el-table-column label="权限" min-width="350" align="left">
-          <template #default="{ row }">
-            <el-tag
-              v-for="permission in row.permissions"
-              :key="permission"
-              size="small"
-              type="info"
-              style="margin-right: 6px; margin-bottom: 4px"
-            >
-              {{ getPermissionText(permission) }}
-            </el-tag>
-          </template>
-        </el-table-column>
         <el-table-column label="操作" min-width="200" align="left">
           <template #default="{ row }">
             <el-button type="text" size="small" @click="handleEditRole(row)"
@@ -50,6 +31,19 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
+        <el-pagination
+          v-model:page-size="pagination.page_size"
+          :current-page="pagination.page"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
+        />
+      </div>
     </el-card>
 
     <!-- 创建角色弹窗 -->
@@ -68,36 +62,28 @@
         <el-form-item label="角色名称" prop="name">
           <el-input v-model="createForm.name" placeholder="请输入角色名称" />
         </el-form-item>
-        <el-form-item label="描述" prop="description">
-          <el-input
-            v-model="createForm.description"
-            type="textarea"
-            :rows="3"
-            placeholder="请输入角色描述"
-          />
-        </el-form-item>
-        <el-form-item label="权限配置" prop="permissions">
+        <el-form-item label="权限配置" prop="node_ids">
           <div class="permission-assignment">
             <div class="permission-section">
               <h4 class="section-title">用户管理</h4>
               <div class="permission-options">
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="users:create"
+                  v-model="createForm.node_ids"
+                  :value="11"
                   class="permission-item"
                 >
                   创建用户
                 </el-checkbox>
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="users:edit"
+                  v-model="createForm.node_ids"
+                  :value="12"
                   class="permission-item"
                 >
                   禁用/启用
                 </el-checkbox>
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="users:delete"
+                  v-model="createForm.node_ids"
+                  :value="13"
                   class="permission-item"
                 >
                   删除
@@ -108,22 +94,22 @@
               <h4 class="section-title">角色管理</h4>
               <div class="permission-options">
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="roles:create"
+                  v-model="createForm.node_ids"
+                  :value="21"
                   class="permission-item"
                 >
                   创建角色
                 </el-checkbox>
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="roles:assign"
+                  v-model="createForm.node_ids"
+                  :value="22"
                   class="permission-item"
                 >
                   分配权限
                 </el-checkbox>
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="roles:edit"
+                  v-model="createForm.node_ids"
+                  :value="77"
                   class="permission-item"
                 >
                   编辑
@@ -135,8 +121,8 @@
               <h4 class="section-title">审计日志</h4>
               <div class="permission-options">
                 <el-checkbox
-                  v-model="createForm.permissions"
-                  value="audit:view"
+                  v-model="createForm.node_ids"
+                  :value="31"
                   class="permission-item"
                 >
                   查看日志
@@ -187,22 +173,22 @@
           <h4 class="section-title">用户管理</h4>
           <div class="permission-options">
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="users:create"
+              v-model="permissionForm.node_ids"
+              :value="11"
               class="permission-item"
             >
               创建用户
             </el-checkbox>
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="users:edit"
+              v-model="permissionForm.node_ids"
+              :value="12"
               class="permission-item"
             >
               禁用/启用
             </el-checkbox>
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="users:delete"
+              v-model="permissionForm.node_ids"
+              :value="13"
               class="permission-item"
             >
               删除
@@ -214,22 +200,22 @@
           <h4 class="section-title">角色管理</h4>
           <div class="permission-options">
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="roles:create"
+              v-model="permissionForm.node_ids"
+              :value="21"
               class="permission-item"
             >
               创建角色
             </el-checkbox>
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="roles:assign"
+              v-model="permissionForm.node_ids"
+              :value="22"
               class="permission-item"
             >
               分配权限
             </el-checkbox>
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="roles:edit"
+              v-model="permissionForm.node_ids"
+              :value="77"
               class="permission-item"
             >
               编辑
@@ -241,8 +227,8 @@
           <h4 class="section-title">审计日志</h4>
           <div class="permission-options">
             <el-checkbox
-              v-model="permissionForm.permissions"
-              value="audit:view"
+              v-model="permissionForm.node_ids"
+              :value="31"
               class="permission-item"
             >
               查看日志
@@ -264,18 +250,24 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-
-interface Role {
-  id: number
-  name: string
-  description: string
-  permissions: string[]
-}
+import {
+  roleList,
+  roleSave,
+  roleAdd,
+  roleUpdate,
+  getRoleDetail,
+} from '@/api/role'
+import type {
+  Role,
+  AddRoleReq,
+  SaveRoleReq,
+  UpdateRoleReq,
+  RoleListParams,
+} from '@/types/role'
 
 interface CreateForm {
   name: string
-  description: string
-  permissions: string[]
+  node_ids: number[]
 }
 
 interface EditForm {
@@ -283,10 +275,18 @@ interface EditForm {
 }
 
 interface PermissionForm {
-  permissions: string[]
+  node_ids: number[]
 }
 
 const roles = ref<Role[]>([])
+const loading = ref(false)
+const total = ref(0)
+
+// 分页参数
+const pagination = reactive({
+  page: 1,
+  page_size: 10,
+})
 
 // 弹窗控制
 const createDialogVisible = ref(false)
@@ -300,8 +300,7 @@ const editFormRef = ref<FormInstance>()
 // 表单数据
 const createForm = reactive<CreateForm>({
   name: '',
-  description: '',
-  permissions: [],
+  node_ids: [],
 })
 
 const editForm = reactive<EditForm>({
@@ -309,7 +308,7 @@ const editForm = reactive<EditForm>({
 })
 
 const permissionForm = reactive<PermissionForm>({
-  permissions: [],
+  node_ids: [],
 })
 
 const currentEditRole = ref<Role | null>(null)
@@ -326,7 +325,6 @@ const createRules: FormRules = {
       trigger: 'blur',
     },
   ],
-  description: [{ required: true, message: '请输入角色描述', trigger: 'blur' }],
 }
 
 const editRules: FormRules = {
@@ -341,59 +339,23 @@ const editRules: FormRules = {
   ],
 }
 
-// 模拟角色数据
-const mockRoles: Role[] = [
-  {
-    id: 1,
-    name: '超级管理员',
-    description: '拥有系统所有权限',
-    permissions: [
-      'users:create',
-      'users:edit',
-      'users:delete',
-      'roles:create',
-      'roles:assign',
-      'roles:edit',
-      'audit:view',
-    ],
-  },
-  {
-    id: 2,
-    name: '管理员',
-    description: '拥有用户和角色管理权限',
-    permissions: [
-      'users:create',
-      'users:edit',
-      'roles:create',
-      'roles:assign',
-      'audit:view',
-    ],
-  },
-  {
-    id: 3,
-    name: '普通用户',
-    description: '只能查看用户信息',
-    permissions: [],
-  },
-]
-
-// 获取权限文本
-const getPermissionText = (permission: string) => {
-  const permissionMap: Record<string, string> = {
-    'users:create': '创建用户',
-    'users:edit': '禁用/启用',
-    'users:delete': '删除',
-    'roles:create': '创建角色',
-    'roles:assign': '分配权限',
-    'roles:edit': '编辑',
-    'audit:view': '查看日志',
-  }
-  return permissionMap[permission] || permission
-}
-
 // 加载角色数据
 const loadRoles = () => {
-  roles.value = mockRoles
+  loading.value = true
+
+  const params: RoleListParams = {
+    page: pagination.page,
+    page_size: pagination.page_size,
+  }
+  roleList(params)
+    .then(res => {
+      roles.value = res.list
+
+      total.value = res.num || (roles.value ? roles.value.length : 0)
+    })
+    .finally(() => {
+      loading.value = false
+    })
 }
 
 // 添加角色
@@ -409,84 +371,72 @@ const handleEditRole = (role: Role) => {
 }
 
 // 分配权限
-const handleAssignPermissions = (role: Role) => {
+const handleAssignPermissions = async (role: Role) => {
   currentPermissionRole.value = role
-  permissionForm.permissions = [...role.permissions]
   permissionDialogVisible.value = true
+
+  // 调用API获取角色详情，包含权限节点
+  try {
+    const roleDetail = await getRoleDetail({ id: role.id })
+    permissionForm.node_ids = [...(roleDetail.node_ids || [])]
+  } catch (error) {
+    console.error('获取角色详情失败:', error)
+    ElMessage.error('获取角色权限信息失败')
+    // 如果API调用失败，使用空数组作为默认值
+    permissionForm.node_ids = []
+  }
 }
 
 // 创建角色
 const handleCreateRole = async () => {
   if (!createFormRef.value) return
+  createFormRef.value.validate(valid => {
+    if (valid) {
+      const addRoleReq: AddRoleReq = {
+        name: createForm.name,
+        node_ids: [...createForm.node_ids],
+      }
 
-  try {
-    const valid = await createFormRef.value.validate()
-    if (!valid) return
-
-    const newRole: Role = {
-      id: Date.now(),
-      name: createForm.name,
-      description: createForm.description,
-      permissions: [...createForm.permissions],
+      roleAdd(addRoleReq).then(() => {
+        ElMessage.success('创建角色成功')
+        handleCreateDialogClose()
+        loadRoles()
+      })
     }
-
-    roles.value.push(newRole)
-    ElMessage.success('创建角色成功')
-    handleCreateDialogClose()
-  } catch (error) {
-    console.error('创建角色失败:', error)
-  }
+  })
 }
 
 // 更新角色名称
 const handleUpdateRoleName = async () => {
   if (!editFormRef.value || !currentEditRole.value) return
 
-  try {
-    const valid = await editFormRef.value.validate()
-    if (!valid) return
-
-    const roleIndex = roles.value.findIndex(
-      r => r.id === currentEditRole.value!.id
-    )
-    if (roleIndex > -1) {
-      const existingRole = roles.value[roleIndex]
-      if (existingRole) {
-        roles.value[roleIndex] = {
-          ...existingRole,
-          name: editForm.name,
-        }
+  const roleToUpdate = currentEditRole.value
+  editFormRef.value.validate(valid => {
+    if (valid) {
+      const saveData: SaveRoleReq = {
+        id: roleToUpdate.id,
+        name: editForm.name,
+      }
+      roleSave(saveData).then(() => {
         ElMessage.success('更新角色名称成功')
         handleEditDialogClose()
-      }
+        loadRoles()
+      })
     }
-  } catch (error) {
-    console.error('更新角色名称失败:', error)
-  }
+  })
 }
 
 // 更新权限
 const handleUpdatePermissions = async () => {
   if (!currentPermissionRole.value) return
-
-  try {
-    const roleIndex = roles.value.findIndex(
-      r => r.id === currentPermissionRole.value!.id
-    )
-    if (roleIndex > -1) {
-      const existingRole = roles.value[roleIndex]
-      if (existingRole) {
-        roles.value[roleIndex] = {
-          ...existingRole,
-          permissions: [...permissionForm.permissions],
-        }
-        ElMessage.success('更新权限成功')
-        handlePermissionDialogClose()
-      }
-    }
-  } catch (error) {
-    console.error('更新权限失败:', error)
+  const updateRoleReq: UpdateRoleReq = {
+    id: currentPermissionRole.value.id,
+    node_ids: [...permissionForm.node_ids],
   }
+  roleUpdate(updateRoleReq).then(() => {
+    ElMessage.success('更新权限成功')
+    handlePermissionDialogClose()
+  })
 }
 
 // 关闭创建弹窗
@@ -495,8 +445,7 @@ const handleCreateDialogClose = () => {
   createFormRef.value?.resetFields()
   Object.assign(createForm, {
     name: '',
-    description: '',
-    permissions: [],
+    node_ids: [],
   })
 }
 
@@ -515,8 +464,21 @@ const handlePermissionDialogClose = () => {
   permissionDialogVisible.value = false
   currentPermissionRole.value = null
   Object.assign(permissionForm, {
-    permissions: [],
+    node_ids: [],
   })
+}
+
+// 分页大小改变
+const handleSizeChange = (size: number) => {
+  pagination.page_size = size
+  pagination.page = 1
+  loadRoles()
+}
+
+// 当前页改变
+const handleCurrentChange = (page: number) => {
+  pagination.page = page
+  loadRoles()
 }
 
 onMounted(() => {
@@ -542,10 +504,18 @@ onMounted(() => {
       font-weight: $font-weight-medium;
     }
   }
+
+  .pagination-wrapper {
+    @include pagination-style;
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+  }
 }
 
 .permission-assignment {
   padding: 0;
+  padding-top: 8px;
 }
 
 .permission-section {

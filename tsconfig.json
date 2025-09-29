@@ -1,7 +1,10 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/admin" },
-    { "path": "./packages/client" }
+    { "path": "./apps/admin-dashboard" },
+    { "path": "./apps/web-app" },
+    { "path": "./packages/request" },
+    { "path": "./packages/reset-css" },
+    { "path": "./packages/cache" }
   ]
 }

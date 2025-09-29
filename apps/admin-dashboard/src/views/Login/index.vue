@@ -62,17 +62,18 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElForm } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { useAuthStore } from '@/stores/auth'
+import { login } from '@/api/auth'
+import type { LoginParams } from '@/types/auth'
+import { localStorage } from '@ai/cache'
 
 const router = useRouter()
-const authStore = useAuthStore()
 const loginFormRef = ref<FormInstance>()
 const loading = ref(false)
 
 // 登录表单数据
-const loginForm = reactive({
-  username: '',
-  password: '',
+const loginForm = reactive<LoginParams>({
+  username: 'admin',
+  password: '123',
 })
 
 // 表单验证规则
@@ -88,38 +89,30 @@ const loginRules: FormRules = {
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
+    { min: 1, max: 20, message: '密码长度在 1 到 20 个字符', trigger: 'blur' },
   ],
 }
 
 // 处理登录
-const handleLogin = async () => {
+const handleLogin = () => {
   if (!loginFormRef.value) return
+  loginFormRef.value.validate((valid: boolean) => {
+    if (valid) {
+      loading.value = true
 
-  try {
-    const valid = await loginFormRef.value.validate()
-    if (!valid) return
-
-    loading.value = true
-
-    // 调用auth store的登录方法
-    const result = await authStore.login({
-      username: loginForm.username,
-      password: loginForm.password,
-    })
-
-    if (result.success) {
-      ElMessage.success('登录成功！')
-      // 跳转到仪表盘
-      router.push('/')
-    } else {
-      ElMessage.error(result.error || '登录失败')
+      // 调用登录接口
+      login(loginForm)
+        .then(res => {
+          localStorage.set('token', res.token)
+          ElMessage.success('登录成功！')
+          // 跳转到仪表盘
+          router.push('/')
+        })
+        .finally(() => {
+          loading.value = false
+        })
     }
-  } catch (error) {
-    ElMessage.error('登录失败，请重试')
-  } finally {
-    loading.value = false
-  }
+  })
 }
 
 // 跳转到注册页面

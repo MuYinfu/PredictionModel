@@ -6,7 +6,9 @@ import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+
+export default defineConfig(() => ({
+  base: process.env.VITE_APP_BASE_PATH || '/',
   plugins: [
     vue(),
     AutoImport({
@@ -23,11 +25,54 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3001,
-    open: true,
+    port: 8080,
+    historyApiFallback: true,
+    proxy: {
+      // 代理API请求到后端服务器
+      '/admin': {
+        target: 'http://10.7.94.44:8081',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, _res) => {
+            console.log('proxy error', err)
+          })
+          proxy.on('proxyReq', (_proxyReq, req, _res) => {
+            console.log('Sending Request to the Target:', req.method, req.url)
+          })
+          proxy.on('proxyRes', (proxyRes, req, _res) => {
+            console.log(
+              'Received Response from the Target:',
+              proxyRes.statusCode,
+              req.url
+            )
+          })
+        },
+      },
+      '/common': {
+        target: 'http://10.7.94.44:8081',
+        changeOrigin: true,
+        secure: false,
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, _res) => {
+            console.log('proxy error', err)
+          })
+          proxy.on('proxyReq', (_proxyReq, req, _res) => {
+            console.log('Sending Request to the Target:', req.method, req.url)
+          })
+          proxy.on('proxyRes', (proxyRes, req, _res) => {
+            console.log(
+              'Received Response from the Target:',
+              proxyRes.statusCode,
+              req.url
+            )
+          })
+        },
+      },
+    },
   },
   build: {
     outDir: 'dist',
     sourcemap: false,
   },
-})
+}))

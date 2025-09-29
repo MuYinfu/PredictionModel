@@ -1,158 +1,616 @@
 <template>
-  <div class="page flex-col">
-    <div class="box_1 flex-col">
-      <div class="box_12 flex-row">
-        <img
-          class="image_1"
-          referrerpolicy="no-referrer"
-          src="https://lanhu-oss-proxy.lanhuapp.com/psb03ewsmsfr88fmcmhv1n1nfeosqyui913e6b6d7-c243-43f8-803d-066a6cebcba8"
-        />
-        <span class="text_1">DeepSeek-V3</span>
-        <img
-          class="thumbnail_1"
-          referrerpolicy="no-referrer"
-          src="https://lanhu-oss-proxy.lanhuapp.com/psvjmtkqsojum7ik4jhyzq6fc6lombssp3qc5a4556e-e606-428d-a86d-115c26b30770"
-        />
-        <span class="text_2">纳米技术的定义与应用解析</span>
+  <div class="content">
+    <div class="top">
+      <div v-if="isCollapsed" class="actions">
+        <div class="ys" @click="handleToggle">
+          <img src="../../../assets/image/ys.png" alt="" />
+        </div>
+        <div class="xx">
+          <img src="../../../assets/image/xx.png" alt="" />
+        </div>
       </div>
-      <div class="box_13 flex-row">
-        <div class="group_1 flex-row">
-          <div class="box_4 flex-col">
-            <div class="image-wrapper_2 flex-row">
-              <img
-                class="thumbnail_2"
-                referrerpolicy="no-referrer"
-                src="https://lanhu-oss-proxy.lanhuapp.com/psp18cmhohx4qw0xypfmg67nl9seb2b0k37e38ab8-1730-46dd-888a-64abe9320017"
+      <div
+        class="model"
+        :style="{ left: isCollapsed ? '90px' : '0px' }"
+        @click="toggleDropdown"
+      >
+        <div class="selected">
+          {{ selectedModel.name }}
+          <svg
+            class="arrow"
+            :class="{ 'arrow-up': isDropdownOpen }"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M7 10L12 15L17 10"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <div v-show="isDropdownOpen" class="list">
+          <div
+            v-for="model in modelList"
+            :key="model.id"
+            class="list-item"
+            :class="{ active: model.id === selectedModel.id }"
+            @click.stop="selectModel(model)"
+          >
+            <span class="model-name">{{ model.name }}</span>
+            <svg
+              v-if="model.id === selectedModel.id"
+              class="check-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M20 6L9 17L4 12"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
               />
-            </div>
-            <div class="text-wrapper_10 flex-row">
-              <span class="text_3">X</span>
-            </div>
-          </div>
-          <div class="text-wrapper_11 flex-col justify-between">
-            <span class="text_4">文档名称.xlsx</span>
-            <span class="text_5">XLSX&nbsp;2.56MB</span>
+            </svg>
           </div>
         </div>
       </div>
-      <div class="box_14 flex-row">
-        <div class="text-wrapper_3 flex-col">
-          <span class="text_6">番茄工作法的核心原则与步骤</span>
+      <div class="title">纳米技术的定义与应用解析</div>
+    </div>
+
+    <div class="middel">
+      <div class="middel-content">
+        <div class="logo-info">
+          <img src="../../../assets/image/logo.svg" alt="" class="logo" />
+          <span>您好，纳米专家</span>
         </div>
-      </div>
-      <div class="box_15 flex-row">
-        <div class="image-text_5 flex-row justify-between">
-          <span class="text-group_1">已深度思考（用时&nbsp;10&nbsp;秒）</span>
-          <img
-            class="thumbnail_3"
-            referrerpolicy="no-referrer"
-            src="https://lanhu-oss-proxy.lanhuapp.com/pserv19lxud0qpe0amb3pen58aomsg5jeea8e891a5-671e-440a-b5cd-6a551efc1537"
-          />
-        </div>
-      </div>
-      <div class="box_16 flex-row">
-        <div class="image-text_6 flex-row justify-between">
-          <img
-            class="thumbnail_4"
-            referrerpolicy="no-referrer"
-            src="https://lanhu-oss-proxy.lanhuapp.com/psw75o4uo5fjgzumzodwi7k76dwrr2d6g3472f5cb-7aa6-4168-8833-877c5575ea8d"
-          />
-          <span class="text-group_2"
-            >好的，用户问“什么是纳米技术？”，首先得确定他的背景。可能是个学生做功课，或者普通成年人想了解前沿科技。纳米技术听起来专业，但用户可能想要简单易懂的解释，而不是一堆术语。</span
-          >
-        </div>
-        <div class="group_2 flex-col"></div>
-        <span class="text_7"
-          >好的，用户问“什么是纳米技术？”，首先得确定他的背景。可能是个学生做功课，或者普通成年人想了解前沿科技。纳米技术听起来专业，但用户可能想要简单易懂的解释，而不是一堆术语。</span
-        >
-      </div>
-      <div class="text-wrapper_12 flex-row">
-        <span class="text_8"
-          >好的，用户问“什么是纳米技术？”，首先得确定他的背景。可能是个学生做功课，或者普通成年人想了解前沿科技。纳米技术听起来专业，但用户可能想要简单易懂的解释，而不是一堆术语。</span
-        >
-      </div>
-      <div class="text-wrapper_13 flex-row">
-        <span class="text_9"
-          >好的，用户问“什么是纳米技术？”，首先得确定他的背景。可能是个学生做功课。</span
-        >
-      </div>
-      <div class="box_17 flex-row justify-between">
-        <img
-          class="label_1"
-          referrerpolicy="no-referrer"
-          src="https://lanhu-oss-proxy.lanhuapp.com/psf0j1icc60fe5jckx2ipo0fd8h223gjp53f15b2a6-e271-40e0-8cf5-1870d7b525fb"
-        />
-        <div class="text-wrapper_6 flex-col">
-          <span class="text_10"
-            >深层需求可能是想了解纳米技术为什么重要，或者是否有潜在风险，比如安全性。所以最后提到争议部分，显示全面性，避免只讲好处。</span
-          >
-        </div>
-      </div>
-      <div class="text-wrapper_14 flex-row">
-        <span class="text_11">请检查网络后重试</span>
-      </div>
-      <div class="box_18 flex-row">
-        <div class="text-wrapper_8 flex-col">
-          <span class="text_12">番茄工作法的核心原则与步骤</span>
-        </div>
-      </div>
-      <div class="box_19 flex-row">
-        <div class="image-text_7 flex-row justify-between">
-          <span class="text-group_3">已深度思考（用时&nbsp;10&nbsp;秒）</span>
-          <img
-            class="thumbnail_5"
-            referrerpolicy="no-referrer"
-            src="https://lanhu-oss-proxy.lanhuapp.com/pshgate1s68aej2ns32a2owpxkl71m8jkqsacc6de05-4dc8-472d-a442-e83dec35b4ce"
-          />
-        </div>
-      </div>
-      <div class="box_20 flex-row">
-        <div class="group_3 flex-col">
-          <div class="text-wrapper_15 flex-row">
-            <span class="text_13">番茄炒蛋怎么做</span>
-          </div>
-          <div class="group_6 flex-row">
-            <div class="group_5 flex-row">
-              <div class="image-text_8 flex-row justify-between">
-                <img
-                  class="thumbnail_6"
-                  referrerpolicy="no-referrer"
-                  src="https://lanhu-oss-proxy.lanhuapp.com/psnwhp9muw08ip0ggtj8ausojkz26fxrve1ab9103-eb47-4f7c-8422-9aebc4fe8aa3"
-                />
-                <span class="text-group_4">深度思考</span>
+
+        <!-- 消息区 -->
+        <div class="message-area">
+          <!-- 文件识别区域 -->
+          <div class="file-identify">
+            <div class="identify-text">仅识别附件中的文字</div>
+            <div class="file-list">
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">文档名称.xlsx</div>
+                    <div class="file-size">XLSX 2.56MB</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close.png" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">未提取到文字</div>
+                    <div class="file-size error">未提取到文字</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close-error.png" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">文档名称.xlsx</div>
+                    <div class="file-size">XLSX 2.56MB</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close.png" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">未提取到文字</div>
+                    <div class="file-size error">未提取到文字</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close.png" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">文档名称.xlsx</div>
+                    <div class="file-size">XLSX 2.56MB</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close.png" alt="" />
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="file-item">
+                  <div class="file-icon"></div>
+                  <div class="file-info">
+                    <div class="file-name">未提取到文字</div>
+                    <div class="file-size error">未提取到文字</div>
+                  </div>
+                  <div class="close">
+                    <img src="../../../assets/image/close.png" alt="" />
+                  </div>
+                </div>
               </div>
             </div>
-            <img
-              class="thumbnail_7"
-              referrerpolicy="no-referrer"
-              src="https://lanhu-oss-proxy.lanhuapp.com/psncxtpini74jtsvg24vjwjm1z8x9pmows848e35d0-8fcf-4b2e-8e38-d341b95af660"
-            />
-            <img
-              class="thumbnail_8"
-              referrerpolicy="no-referrer"
-              src="https://lanhu-oss-proxy.lanhuapp.com/ps938ronlo1jlqagmrg939xe79hidobw6ei433e7f2e-e2e9-4995-9f27-7c706713d6c2"
-            />
           </div>
-          <img
-            class="label_2"
-            referrerpolicy="no-referrer"
-            src="https://lanhu-oss-proxy.lanhuapp.com/psm872acuk58hnpknaoji0xqe4j3ebzucvt8f1ce28d-1ee4-4c45-8a73-aab519c10a8a"
-          />
+          <!-- 输入框 -->
+          <div class="input-box">
+            <textarea placeholder="给Nami发送消息" rows="2"></textarea>
+          </div>
+
+          <!-- 底部按钮区 -->
+          <div class="bottom-actions display-flex justify-content-between">
+            <el-tooltip placement="top">
+              <template #content> 先思考后回答，解决推理问题</template>
+              <div
+                class="think-btn display-flex align-items-center justify-content-center"
+              >
+                <div class="display-flex align-items-center">
+                  <div class="icon">
+                    <img src="../../../assets/image/sdsk-s.png" alt="" />
+                  </div>
+                  <div>深度思考</div>
+                </div>
+              </div>
+            </el-tooltip>
+
+            <div class="display-flex align-items-center">
+              <el-tooltip placement="top">
+                <template #content>
+                  上传附件（仅识别文字）
+                  最多50个，每个100MB，支持各类文档和图片</template
+                >
+                <div class="at">
+                  <img src="../../../assets/image/aite.png" alt="" />
+                </div>
+              </el-tooltip>
+
+              <div class="upload">
+                <!-- <img src="../../../assets/image/shangchuan.png" alt="" /> -->
+                <img src="../../../assets/image/shangchuan-l.png" alt="" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </template>
-<script>
-export default {
-  data() {
-    return {
-      constants: {},
-    }
-  },
-  methods: {},
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+
+interface Model {
+  id: string
+  name: string
 }
+
+// 接收 props
+defineProps({
+  isCollapsed: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+// 定义 emits
+const emit = defineEmits<{
+  'toggle-sidebar': []
+}>()
+
+// 处理点击事件
+const handleToggle = () => {
+  emit('toggle-sidebar')
+}
+
+const modelList: Model[] = [
+  { id: 'deepseek-v3', name: 'DeepSeek-V3' },
+  { id: 'doubao-7b', name: '豆包 - 7B' },
+  { id: 'qwen-32b', name: 'Qwen - 32B' },
+  { id: 'nami-predict', name: 'Nami预测模型' },
+]
+
+const selectedModel = ref<Model>(modelList[0])
+const isDropdownOpen = ref(false)
+
+const toggleDropdown = () => {
+  isDropdownOpen.value = !isDropdownOpen.value
+}
+
+const selectModel = (model: Model) => {
+  selectedModel.value = model
+  isDropdownOpen.value = false
+}
+
+const closeDropdown = (event: Event) => {
+  const target = event.target as HTMLElement
+  if (!target.closest('.model')) {
+    isDropdownOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', closeDropdown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', closeDropdown)
+})
 </script>
 <style lang="scss" scoped>
-@use './content.scss';
+.top {
+  display: flex;
+  position: relative;
+  height: 66px;
+  line-height: 66px;
+
+  .actions {
+    position: absolute;
+    top: 12px;
+    left: 0px;
+    width: 80px;
+    height: 42px;
+    background: #ffffff;
+    border-radius: 20px;
+    border: 1px solid #eeeeee;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    .ys {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      margin-right: 2px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+
+      &:hover {
+        background: #f1f3f5;
+      }
+
+      img {
+        width: 18px;
+      }
+    }
+
+    .xx {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+
+      &:hover {
+        background: #f1f3f5;
+      }
+
+      img {
+        width: 18px;
+      }
+    }
+  }
+
+  .model {
+    position: absolute;
+    top: 50%;
+    left: 90px;
+    cursor: pointer;
+    user-select: none;
+    min-width: 130px;
+    border-radius: 16px;
+    height: 32px;
+    transform: translate(0, -50%);
+
+    &:hover {
+      background: #f1f3f5;
+    }
+
+    .selected {
+      padding: 0px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 500;
+      color: #111111;
+      line-height: 1.5;
+      height: 32px;
+      line-height: 32px;
+
+      .arrow {
+        width: 16px;
+        height: 16px;
+        color: #6b7280;
+        transition: transform 0.2s ease;
+        flex-shrink: 0;
+        margin-left: 8px;
+
+        &.arrow-up {
+          transform: rotate(180deg);
+        }
+      }
+    }
+
+    .list {
+      width: 156px;
+      height: 160px;
+      background: #ffffff;
+      box-shadow: 0px 0px 9px 1px rgba(153, 153, 153, 0.1);
+      border-radius: 12px;
+      border: 1px solid #eeeeee;
+
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      margin-top: 4px;
+      overflow: hidden;
+      padding: 7px;
+      box-sizing: border-box;
+
+      .list-item {
+        width: 142px;
+        height: 34px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        padding: 0 13px;
+
+        &:hover {
+          background-color: #f9fafb;
+        }
+
+        &.active {
+          background-color: #f3f4f6;
+          font-weight: 500;
+        }
+
+        .model-name {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-weight: 400;
+          font-size: 14px;
+          color: #111111;
+          flex: 1;
+        }
+
+        .check-icon {
+          width: 16px;
+          height: 16px;
+          color: #10b981;
+          flex-shrink: 0;
+        }
+      }
+    }
+
+    &:hover {
+      border-color: #d1d5db;
+    }
+  }
+
+  .title {
+    font-weight: 500;
+    font-size: 16px;
+    color: #111111;
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.middel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  .middel-content {
+    .logo-info {
+      .logo {
+        width: 76px;
+        margin-right: 10px;
+        display: inline-block;
+      }
+      font-weight: 500;
+      font-size: 24px;
+      color: #111111;
+      vertical-align: bottom;
+      text-align: center;
+    }
+
+    .message-area {
+      width: 778px;
+      background: #ffffff;
+      box-shadow: 0px 0px 9px 1px rgba(153, 153, 153, 0.1);
+      border-radius: 23px;
+      border: 1px solid #eeeeee;
+      margin: 32px auto;
+      padding: 13px;
+      box-sizing: border-box;
+
+      .file-identify {
+        .identify-text {
+          font-weight: 400;
+          font-size: 12px;
+          color: #666666;
+        }
+
+        .file-list {
+          margin-top: 10px;
+          overflow-y: hidden;
+          overflow-x: auto;
+          white-space: nowrap;
+          scrollbar-width: none;
+          display: flex;
+          justify-content: start;
+
+          .file-item {
+            width: 181px;
+            height: 57px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #eeeeee;
+            margin-right: 8px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+
+            &:hover {
+              background-color: rgba(255, 255, 255, 0.08);
+            }
+
+            .file-icon {
+              width: 23px;
+              height: 29px;
+              margin-right: 10px;
+              margin-left: 10px;
+            }
+
+            .file-name {
+              font-weight: 400;
+              font-size: 14px;
+              color: #111111;
+              max-width: 108px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .file-size {
+              margin-top: 7px;
+              font-weight: 400;
+              font-size: 12px;
+              color: #999999;
+              max-width: 108px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+
+              &.error {
+                color: #d83025;
+              }
+            }
+
+            .close {
+              position: absolute;
+              top: 3px;
+              right: 3px;
+              width: 15px;
+              height: 14px;
+            }
+          }
+        }
+      }
+
+      .input-box {
+        width: 100%;
+        margin-top: 20px;
+        textarea {
+          width: 100%;
+          font-size: inherit;
+          line-height: inherit;
+          padding-bottom: 0;
+          padding-top: var(--input-padding-top);
+          min-height: calc(var(--line-height) * 2 + var(--input-padding-top));
+          font-family: inherit;
+          display: block;
+          box-sizing: border-box;
+          word-break: break-word;
+          white-space: pre-wrap;
+          border: none;
+          margin: 0;
+          overflow: auto;
+          scrollbar-width: none;
+          resize: none;
+
+          &:focus {
+            outline: none;
+          }
+        }
+      }
+
+      .bottom-actions {
+        height: 34px;
+
+        .think-btn {
+          width: 102px;
+          height: 34px;
+          background: #ffffff;
+          border-radius: 16px;
+          border: 1px solid #eeeeee;
+          font-weight: 400;
+          font-size: 14px;
+          color: #111111;
+          cursor: pointer;
+
+          .icon {
+            width: 15px;
+            margin-right: 5px;
+          }
+
+          &.selected {
+            background: #e5ecfc;
+            border: 1px solid #ced8fb;
+            color: #546af5;
+          }
+        }
+
+        .at {
+          width: 16px;
+          margin-right: 17px;
+          cursor: pointer;
+        }
+
+        .upload {
+          width: 34px;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}
+
+.display-flex {
+  display: flex;
+}
+
+.justify-content-center {
+  justify-content: center;
+}
+
+.justify-content-between {
+  justify-content: space-between;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.flex-direction-column {
+  flex-direction: column;
+}
 </style>

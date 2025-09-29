@@ -1,5 +1,5 @@
 // 导入变量
-@import 'variables';
+@use 'variables' as *;
 
 // 清除浮动
 @mixin clearfix {

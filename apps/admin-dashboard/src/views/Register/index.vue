@@ -67,12 +67,11 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElForm } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { useAuthStore } from '@/stores/auth'
+import { register } from '@/api/auth'
 
 const router = useRouter()
-const authStore = useAuthStore()
 const registerFormRef = ref<FormInstance>()
 const loading = ref(false)
 
@@ -104,20 +103,20 @@ const registerRules: FormRules = {
       message: '用户名长度在 3 到 20 个字符',
       trigger: 'blur',
     },
-    {
-      pattern: /^[a-zA-Z0-9_]+$/,
-      message: '用户名只能包含字母、数字和下划线',
-      trigger: 'blur',
-    },
+    // {
+    //   pattern: /^[a-zA-Z0-9_]+$/,
+    //   message: '用户名只能包含字母、数字和下划线',
+    //   trigger: 'blur',
+    // },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
-    {
-      pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]/,
-      message: '密码必须包含大小写字母和数字',
-      trigger: 'blur',
-    },
+    // {
+    //   pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*?&]/,
+    //   message: '密码必须包含大小写字母和数字',
+    //   trigger: 'blur',
+    // },
   ],
   confirmPassword: [
     { required: true, message: '请确认密码', trigger: 'blur' },
@@ -126,33 +125,31 @@ const registerRules: FormRules = {
 }
 
 // 处理注册
-const handleRegister = async () => {
+const handleRegister = () => {
   if (!registerFormRef.value) return
 
-  try {
-    const valid = await registerFormRef.value.validate()
-    if (!valid) return
+  registerFormRef.value.validate(valid => {
+    if (valid) {
+      loading.value = true
 
-    loading.value = true
+      const registerData = {
+        username: registerForm.username,
+        password: registerForm.password,
+        password2: registerForm.confirmPassword,
+      }
 
-    // 调用auth store的注册方法
-    const result = await authStore.register({
-      username: registerForm.username,
-      password: registerForm.password,
-    })
+      register(registerData)
+        .then(() => {
+          ElMessage.success('注册成功！')
 
-    if (result.success) {
-      ElMessage.success('注册成功！请登录')
-      // 跳转到登录页面
-      router.push('/login')
-    } else {
-      ElMessage.error(result.error || '注册失败')
+          // 注册成功后跳转到登录页面
+          router.push('/login')
+        })
+        .finally(() => {
+          loading.value = false
+        })
     }
-  } catch (error) {
-    ElMessage.error('注册失败，请重试')
-  } finally {
-    loading.value = false
-  }
+  })
 }
 
 // 跳转到登录页面

@@ -4,7 +4,11 @@
       <template #header>
         <div class="card-header">
           <h3>角色管理</h3>
-          <el-button type="primary" @click="handleAddRole">
+          <el-button
+            v-if="permissions.canCreateRole"
+            type="primary"
+            @click="handleAddRole"
+          >
             创建角色
           </el-button>
         </div>
@@ -19,15 +23,22 @@
         />
         <el-table-column label="操作" min-width="200" align="left">
           <template #default="{ row }">
-            <el-button type="text" size="small" @click="handleEditRole(row)"
-              >编辑</el-button
-            >
             <el-button
+              v-if="permissions.canEditRole"
+              type="text"
+              size="small"
+              @click="handleEditRole(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="permissions.canAssignPermission"
               type="text"
               size="small"
               @click="handleAssignPermissions(row)"
-              >分配权限</el-button
             >
+              分配权限
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -64,68 +75,21 @@
         </el-form-item>
         <el-form-item label="权限配置" prop="node_ids">
           <div class="permission-assignment">
-            <div class="permission-section">
-              <h4 class="section-title">用户管理</h4>
+            <div
+              v-for="(group, groupKey) in PERMISSION_GROUPS"
+              :key="groupKey"
+              class="permission-section"
+            >
+              <h4 class="section-title">{{ group.title }}</h4>
               <div class="permission-options">
                 <el-checkbox
+                  v-for="permission in group.permissions"
+                  :key="permission.id"
                   v-model="createForm.node_ids"
-                  :value="11"
+                  :value="permission.id"
                   class="permission-item"
                 >
-                  创建用户
-                </el-checkbox>
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="12"
-                  class="permission-item"
-                >
-                  禁用/启用
-                </el-checkbox>
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="13"
-                  class="permission-item"
-                >
-                  删除
-                </el-checkbox>
-              </div>
-            </div>
-            <div class="permission-section">
-              <h4 class="section-title">角色管理</h4>
-              <div class="permission-options">
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="21"
-                  class="permission-item"
-                >
-                  创建角色
-                </el-checkbox>
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="22"
-                  class="permission-item"
-                >
-                  分配权限
-                </el-checkbox>
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="77"
-                  class="permission-item"
-                >
-                  编辑
-                </el-checkbox>
-              </div>
-            </div>
-
-            <div class="permission-section">
-              <h4 class="section-title">审计日志</h4>
-              <div class="permission-options">
-                <el-checkbox
-                  v-model="createForm.node_ids"
-                  :value="31"
-                  class="permission-item"
-                >
-                  查看日志
+                  {{ permission.name }}
                 </el-checkbox>
               </div>
             </div>
@@ -169,69 +133,21 @@
       @close="handlePermissionDialogClose"
     >
       <div class="permission-assignment">
-        <div class="permission-section">
-          <h4 class="section-title">用户管理</h4>
+        <div
+          v-for="(group, groupKey) in PERMISSION_GROUPS"
+          :key="groupKey"
+          class="permission-section"
+        >
+          <h4 class="section-title">{{ group.title }}</h4>
           <div class="permission-options">
             <el-checkbox
+              v-for="permission in group.permissions"
+              :key="permission.id"
               v-model="permissionForm.node_ids"
-              :value="11"
+              :value="permission.id"
               class="permission-item"
             >
-              创建用户
-            </el-checkbox>
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="12"
-              class="permission-item"
-            >
-              禁用/启用
-            </el-checkbox>
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="13"
-              class="permission-item"
-            >
-              删除
-            </el-checkbox>
-          </div>
-        </div>
-
-        <div class="permission-section">
-          <h4 class="section-title">角色管理</h4>
-          <div class="permission-options">
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="21"
-              class="permission-item"
-            >
-              创建角色
-            </el-checkbox>
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="22"
-              class="permission-item"
-            >
-              分配权限
-            </el-checkbox>
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="77"
-              class="permission-item"
-            >
-              编辑
-            </el-checkbox>
-          </div>
-        </div>
-
-        <div class="permission-section">
-          <h4 class="section-title">审计日志</h4>
-          <div class="permission-options">
-            <el-checkbox
-              v-model="permissionForm.node_ids"
-              :value="31"
-              class="permission-item"
-            >
-              查看日志
+              {{ permission.name }}
             </el-checkbox>
           </div>
         </div>
@@ -264,6 +180,11 @@ import type {
   UpdateRoleReq,
   RoleListParams,
 } from '@/types/role'
+import { PERMISSION_GROUPS } from '@/constants/permissions'
+import { usePermissions } from '@/composables/usePermissions'
+
+// 权限控制
+const { permissions } = usePermissions()
 
 interface CreateForm {
   name: string

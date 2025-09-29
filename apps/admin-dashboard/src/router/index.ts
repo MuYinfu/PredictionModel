@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { localStorage } from '@ai/cache'
+import { usePermissionsStore } from '@/stores/permissions'
+import { PAGE_PERMISSIONS } from '@/constants/permissions'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.VITE_APP_BASE_PATH || '/'),
@@ -59,18 +61,65 @@ const router = createRouter({
         },
       ],
     },
+    // 捕获所有不匹配的路由，重定向到首页
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'NotFound',
+      redirect: '/',
+    },
   ],
 })
 console.log(router)
 // 路由守卫
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   // 动态导入auth store以避免循环依赖
   const token = localStorage.get('token')
   const requiresAuth = to.meta.requiresAuth
-  //   // 如果页面需要认证
+
+  // 如果页面需要认证
   if (requiresAuth) {
     if (token) {
-      // 已登录，允许访问
+      // 已登录，检查页面权限
+      const permissionsStore = usePermissionsStore()
+
+      // 确保权限数据已加载（避免重复调用）
+      if (!permissionsStore.userPermissions && !permissionsStore.loading) {
+        try {
+          await permissionsStore.fetchUserPermissions()
+        } catch (error) {
+          console.error('获取用户权限失败:', error)
+          // 清除无效token
+          localStorage.remove('token')
+          next('/login')
+          return
+        }
+      }
+
+      // 等待权限加载完成
+      if (permissionsStore.loading) {
+        // 如果正在加载，等待一下再检查
+        setTimeout(() => {
+          next()
+        }, 100)
+        return
+      }
+
+      // 检查页面权限
+      const requiredPermissions =
+        PAGE_PERMISSIONS[to.path as keyof typeof PAGE_PERMISSIONS]
+      if (requiredPermissions && permissionsStore.userPermissions) {
+        const hasPermission = requiredPermissions.some(permission =>
+          permissionsStore.userPermissions?.node_ids?.includes(permission)
+        )
+
+        if (!hasPermission) {
+          console.warn(`用户没有访问 ${to.path} 的权限`)
+          // 没有权限，重定向到首页
+          next('/')
+          return
+        }
+      }
+
       next()
     } else {
       // 未登录，重定向到登录页

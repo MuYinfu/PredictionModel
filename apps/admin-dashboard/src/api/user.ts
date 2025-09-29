@@ -8,7 +8,10 @@ import type {
   DeleteUserParams,
   ResetPasswordParams,
   UserBanParams,
+  GetUserPermissionsParams,
+  GetUserPermissionsResponse,
 } from '@/types/user'
+import { localStorage } from '@ai/cache'
 
 /**
  * 用户详情
@@ -57,4 +60,40 @@ export function userReset(data: ResetPasswordParams): Promise<null> {
  */
 export function userList(params: UserListParams): Promise<UserListData> {
   return http.get('/admin/user/list', { params })
+}
+
+/**
+ * 获取用户权限
+ */
+export function getUserPermissions(
+  _params?: GetUserPermissionsParams
+): Promise<GetUserPermissionsResponse> {
+  // 从本地缓存获取用户权限信息
+  try {
+    const savedUserInfo = localStorage.get('userInfo')
+    if (savedUserInfo) {
+      const userInfo = JSON.parse(savedUserInfo as string)
+
+      // 超级管理员（role_id为1）拥有全部权限（1-7）
+      const nodeIds =
+        userInfo.role_id === 1 ? [1, 2, 3, 4, 5, 6, 7] : userInfo.node_ids || []
+
+      return Promise.resolve({
+        user_id: userInfo.user_id || 1,
+        role_id: userInfo.role_id || 1,
+        role_name: userInfo.role_name || '管理员',
+        node_ids: nodeIds,
+      })
+    }
+  } catch (error) {
+    console.error('获取本地用户权限信息失败:', error)
+  }
+
+  // 如果本地缓存中没有权限信息，返回空权限
+  return Promise.resolve({
+    user_id: 1,
+    role_id: 1,
+    role_name: '游客',
+    node_ids: [],
+  })
 }

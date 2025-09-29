@@ -17,10 +17,10 @@
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="profile">
+                <!-- <el-dropdown-item command="profile">
                   <el-icon><User /></el-icon>
                   个人信息
-                </el-dropdown-item>
+                </el-dropdown-item> -->
                 <el-dropdown-item command="resetPassword">
                   <el-icon><Lock /></el-icon>
                   重置密码
@@ -55,6 +55,7 @@
             <span>角色管理</span>
           </router-link>
           <router-link
+            v-if="permissions.canViewAuditLog"
             to="/audit-logs"
             :class="['nav-item', { active: route.name === 'AuditLogs' }]"
           >
@@ -82,7 +83,6 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { localStorage } from '@ai/cache'
 import {
   User,
   UserFilled,
@@ -92,13 +92,23 @@ import {
   SwitchButton,
 } from '@element-plus/icons-vue'
 import ResetPasswordDialog from '@/components/ResetPasswordDialog.vue'
+import { usePermissions } from '@/composables/usePermissions'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
+// 权限控制
+const { permissions } = usePermissions()
+
+// 使用真实的用户信息
 const userInfo = computed(() => {
   return {
-    username: 'admin',
+    username: userStore.username || '未知用户',
+    roleName: userStore.roleName || '未知角色',
+    roleId: userStore.roleId,
+    nodeIds: userStore.nodeIds,
   }
 })
 const showResetPasswordDialog = ref(false)
@@ -119,16 +129,14 @@ const handleCommand = (command: string) => {
 
 // 处理重置密码成功
 const handleResetPasswordSuccess = () => {
-  ElMessage.success('密码重置成功，请重新登录')
   // 重置密码成功后，清除登录状态并跳转到登录页
   setTimeout(() => {
-    localStorage.remove('token')
-    router.push('/login')
+    handleLogout()
   }, 1500)
 }
 
 const handleLogout = () => {
-  localStorage.remove('token')
+  userStore.logout()
   ElMessage.success('已退出登录')
   router.push('/login')
 }

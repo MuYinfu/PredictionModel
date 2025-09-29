@@ -66,12 +66,8 @@ class HttpRequest {
       onResponseSuccess,
     }
     this.instance = axios.create({
-      // baseURL: import.meta.env.VITE_API_BASE_URL
-      //   ? `${import.meta.env.VITE_API_BASE_URL}/api`
-      //   : '/api',
-      baseURL: '/admin',
       timeout: 10000,
-      withCredentials: true, // 自动发送Cookie
+      withCredentials: false,
       ...axiosConfig,
     })
 

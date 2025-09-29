@@ -64,16 +64,17 @@ import { ElMessage, ElForm } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login } from '@/api/auth'
 import type { LoginParams } from '@/types/auth'
-import { localStorage } from '@ai/cache'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 const loginFormRef = ref<FormInstance>()
 const loading = ref(false)
 
 // 登录表单数据
 const loginForm = reactive<LoginParams>({
-  username: 'admin',
-  password: '123',
+  username: '',
+  password: '',
 })
 
 // 表单验证规则
@@ -103,7 +104,15 @@ const handleLogin = () => {
       // 调用登录接口
       login(loginForm)
         .then(res => {
-          localStorage.set('token', res.token)
+          // 使用用户store保存完整的登录信息
+          userStore.login({
+            token: res.token,
+            username: res.username,
+            role_name: res.role_name,
+            role_id: res.role_id,
+            node_ids: res.node_ids,
+          })
+
           ElMessage.success('登录成功！')
           // 跳转到仪表盘
           router.push('/')

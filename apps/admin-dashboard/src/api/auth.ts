@@ -4,6 +4,8 @@ import type {
   LoginResponse,
   ResetPasswordParams,
   ResetPasswordResponse,
+  RegisterParams,
+  RegisterResponse,
 } from '@/types/auth'
 
 // 登录
@@ -16,4 +18,9 @@ export const resetPassword = (
   data: ResetPasswordParams
 ): Promise<ResetPasswordResponse> => {
   return http.post('/admin/reset_password', data)
+}
+
+// 用户注册
+export const register = (data: RegisterParams): Promise<RegisterResponse> => {
+  return http.post('/common/admin_reg', data)
 }

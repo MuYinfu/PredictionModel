@@ -14,7 +14,7 @@
     "build": "pnpm run build:packages && pnpm run build:apps",
     "build:packages": "pnpm --filter @zhuimi/utils build && pnpm --filter @zhuimi/apis build && pnpm --filter @zhuimi/components build && pnpm --filter @zhuimi/directives build && pnpm --filter @zhuimi/assets build",
     "build:apps": "pnpm --filter admin-dashboard build && pnpm --filter web-app build",
-    "build:admin": "pnpm --filter admin-dashboard build",
+    "build:admin": "pnpm --filter admin-dashboard build:prod",
     "build:web": "pnpm --filter web-app build",
     "preview": "pnpm run preview:all",
     "preview:admin": "pnpm --filter admin-dashboard preview",

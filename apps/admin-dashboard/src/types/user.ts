@@ -58,3 +58,24 @@ export interface UserBanParams {
   id: number
   status: number
 }
+
+// 用户权限信息
+export interface UserPermissions {
+  user_id: number
+  role_id: number
+  role_name: string
+  node_ids: number[]
+}
+
+// 获取用户权限参数
+export interface GetUserPermissionsParams {
+  user_id?: number
+}
+
+// 获取用户权限响应
+export interface GetUserPermissionsResponse {
+  user_id: number
+  role_id: number
+  role_name: string
+  node_ids: number[]
+}

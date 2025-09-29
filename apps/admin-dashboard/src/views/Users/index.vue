@@ -4,7 +4,11 @@
       <template #header>
         <div class="card-header">
           <h3>用户管理</h3>
-          <el-button type="primary" @click="handleAddUser">
+          <el-button
+            v-if="permissions.canCreateUser"
+            type="primary"
+            @click="handleAddUser"
+          >
             创建用户
           </el-button>
         </div>
@@ -61,7 +65,7 @@
               设置
             </el-button>
             <el-button
-              v-if="scope.row.status === 0"
+              v-if="scope.row.status === 0 && permissions.canEditUser"
               type="text"
               size="small"
               @click="handleBanUser(scope.row)"
@@ -70,7 +74,7 @@
             </el-button>
 
             <el-button
-              v-if="scope.row.status === 1"
+              v-if="scope.row.status === 1 && permissions.canEditUser"
               type="text"
               size="small"
               @click="handleEnableUser(scope.row)"
@@ -78,6 +82,7 @@
               启用
             </el-button>
             <el-button
+              v-if="permissions.canDeleteUser"
               type="text"
               size="small"
               style="color: #f56c6c"
@@ -285,10 +290,13 @@ import type {
   ResetPasswordParams,
   UserBanParams,
 } from '@/types/user'
-
+import { usePermissions } from '@/composables/usePermissions'
 const users = ref<UserItem[]>([])
 const loading = ref(false)
 const total = ref(0)
+
+// 权限控制
+const { permissions } = usePermissions()
 
 // 分页参数
 const pagination = reactive({

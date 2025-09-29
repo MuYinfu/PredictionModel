@@ -41,7 +41,7 @@ export function roleList(params?: RoleListParams): Promise<RoleListResponse> {
  * 角色更新
  */
 export function roleUpdate(data: UpdateRoleReq): Promise<null> {
-  return http.post('/admin/role/update', data)
+  return http.post('/admin/node/save', data)
 }
 
 /**

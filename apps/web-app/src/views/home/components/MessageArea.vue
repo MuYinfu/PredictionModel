@@ -1,0 +1,529 @@
+<template>
+  <div class="middle">
+    <div class="middle-content">
+      <!-- 消息区 -->
+      <div class="message-area">
+        <!-- 文件识别区域 -->
+        <div
+          v-if="showFileUpload && uploadedFiles.length > 0"
+          class="file-identify"
+        >
+          <div class="identify-text">仅识别附件中的文字</div>
+          <div class="file-list">
+            <div v-for="file in uploadedFiles" :key="file.id" class="file-item">
+              <div class="file-icon"></div>
+              <div class="file-info">
+                <div class="file-name">{{ file.name }}</div>
+                <div class="file-size" :class="{ error: file.error }">
+                  {{
+                    file.error ? '未提取到文字' : `${file.type} ${file.size}`
+                  }}
+                </div>
+              </div>
+              <div
+                class="close"
+                :class="{ 'always-visible': file.error }"
+                @click="removeFile(file.id)"
+              >
+                <img
+                  v-if="file.error"
+                  src="../../../assets/image/close-error.png"
+                  alt=""
+                />
+                <img v-else src="../../../assets/image/close.png" alt="" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 输入框 -->
+        <div class="input-box">
+          <textarea
+            v-model="inputContent"
+            placeholder="给Nami发送消息"
+            rows="2"
+            @keydown="handleKeyDown"
+          ></textarea>
+        </div>
+
+        <!-- 底部按钮区 -->
+        <div class="bottom-actions display-flex justify-content-between">
+          <el-tooltip placement="top">
+            <template #content> 先思考后回答，解决推理问题</template>
+            <div
+              class="think-btn display-flex align-items-center justify-content-center"
+              :class="{ selected: isThinkingActive }"
+              @click="toggleThinking"
+            >
+              <div class="display-flex align-items-center">
+                <div class="icon">
+                  <img
+                    v-if="isThinkingActive"
+                    src="../../../assets/image/sdsk-a.png"
+                    alt=""
+                  />
+                  <img v-else src="../../../assets/image/sdsk.png" alt="" />
+                </div>
+                <div>深度思考</div>
+              </div>
+            </div>
+          </el-tooltip>
+
+          <div class="display-flex align-items-center">
+            <!-- 文件上传 -->
+            <el-tooltip v-if="showFileUpload" placement="top">
+              <template #content>
+                上传附件（仅识别文字） 最多50个，每个100MB，支持各类文档和图片
+              </template>
+              <div class="at" @click="triggerFileUpload">
+                <img src="../../../assets/image/aite.png" alt="" />
+                <input
+                  ref="fileInput"
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.gif"
+                  style="display: none"
+                  @change="handleFileUpload"
+                />
+              </div>
+            </el-tooltip>
+
+            <!-- 消息发送 -->
+            <div class="send-btn" @click="sendMessage">
+              <el-tooltip
+                v-if="!inputContent.length || hasErrorFiles"
+                placement="top"
+              >
+                <template #content>
+                  {{
+                    hasErrorFiles ? '请删除异常文件再发送' : '请输入你的问题'
+                  }}
+                </template>
+                <div>
+                  <img src="../../../assets/image/shangchuan.png" alt="" />
+                </div>
+              </el-tooltip>
+              <img v-else src="../../../assets/image/shangchuan-a.png" alt="" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+
+// 文件接口定义
+interface UploadedFile {
+  id: string
+  name: string
+  type: string
+  size: string
+  error: boolean
+  originalFile?: File
+}
+
+// Props
+defineProps<{
+  showFileUpload?: boolean
+}>()
+
+// Emits
+const emit = defineEmits<{
+  sendMessage: [message: string, files?: File[]]
+}>()
+
+// 移除聊天功能，现在由ChatContainer组件单独处理
+
+// 响应式数据
+const inputContent = ref('')
+const isThinkingActive = ref(false)
+const fileInput = ref<HTMLInputElement>()
+const uploadedFiles = ref<UploadedFile[]>([])
+
+// 计算属性
+const hasErrorFiles = computed(() => {
+  return uploadedFiles.value.some(file => file.error)
+})
+
+// 方法
+const toggleThinking = () => {
+  isThinkingActive.value = !isThinkingActive.value
+}
+
+const triggerFileUpload = () => {
+  fileInput.value?.click()
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+const getFileType = (fileName: string): string => {
+  const extension = fileName.split('.').pop()?.toUpperCase()
+  return extension || 'FILE'
+}
+
+const handleFileUpload = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (files && files.length > 0) {
+    const fileArray = Array.from(files)
+
+    // 添加文件到列表
+    for (const file of fileArray) {
+      const fileId =
+        Date.now().toString() + Math.random().toString(36).substr(2, 9)
+      const newFile: UploadedFile = {
+        id: fileId,
+        name: file.name,
+        type: getFileType(file.name),
+        size: formatFileSize(file.size),
+        error: false,
+        originalFile: file,
+      }
+      uploadedFiles.value.push(newFile)
+    }
+
+    // 模拟上传到后端
+    try {
+      // 这里应该调用实际的API
+      await uploadFilesToBackend(fileArray)
+      // 文件上传成功，但不立即发送，等待用户点击发送按钮
+    } catch (error) {
+      console.error('文件上传失败:', error)
+      // 标记最后上传的文件为错误状态
+      const lastFiles = uploadedFiles.value.slice(-fileArray.length)
+      lastFiles.forEach(file => {
+        file.error = true
+      })
+    }
+
+    // 清空input
+    if (target) {
+      target.value = ''
+    }
+  }
+}
+
+const uploadFilesToBackend = async (files: File[]): Promise<any> => {
+  // 模拟API调用
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      // 模拟随机成功/失败
+      if (Math.random() > 0.3) {
+        resolve({
+          success: true,
+          files: files.map(f => ({ name: f.name, extracted: true })),
+        })
+      } else {
+        reject(new Error('上传失败'))
+      }
+    }, 1000)
+  })
+}
+
+const removeFile = (fileId: string) => {
+  uploadedFiles.value = uploadedFiles.value.filter(file => file.id !== fileId)
+}
+
+const handleKeyDown = (event: KeyboardEvent) => {
+  // 按回车键发送消息（不按Shift键）
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault() // 阻止默认的换行行为
+    sendMessage()
+  }
+}
+
+const sendMessage = () => {
+  // 如果有错误文件，不允许发送
+  if (hasErrorFiles.value) {
+    return
+  }
+
+  const messageContent = inputContent.value.trim()
+  const attachedFiles = uploadedFiles.value.filter(file => !file.error)
+
+  // 必须有文本内容或文件才能发送
+  if (messageContent || attachedFiles.length > 0) {
+    // 将文件和文本作为一条组合消息发送
+    emit(
+      'sendMessage',
+      messageContent,
+      attachedFiles.length > 0
+        ? attachedFiles.map(f => f.originalFile!)
+        : undefined
+    )
+
+    // 清空输入内容和文件列表
+    inputContent.value = ''
+    uploadedFiles.value = []
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.middle {
+  width: 100%;
+  overflow-x: hidden;
+
+  .middle-content {
+    .logo-info {
+      .logo {
+        width: 76px;
+        margin-right: 10px;
+        display: inline-block;
+      }
+      font-weight: 500;
+      font-size: 24px;
+      color: #111111;
+      vertical-align: bottom;
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .message-area {
+      // 桌面端：考虑侧边栏宽度(260px) + 内容区padding(24px) + 安全边距(32px)
+      width: min(778px, calc(100vw - 316px));
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #eeeeee;
+      margin: 0 auto;
+      padding: 20px;
+      box-sizing: border-box;
+
+      @media (max-width: 1200px) {
+        width: min(720px, calc(100vw - 300px));
+        border-radius: 15px;
+        padding: 19px;
+      }
+
+      @media (max-width: 1024px) {
+        width: min(680px, calc(100vw - 280px));
+        border-radius: 14px;
+        padding: 18px;
+      }
+
+      @media (max-width: 768px) {
+        // 移动端：侧边栏为浮层，不占用空间，只考虑内容区padding(16px) + 安全边距(24px)
+        width: min(640px, calc(100vw - 40px));
+        margin: 0 auto;
+        border-radius: 12px;
+        padding: 16px;
+      }
+
+      @media (max-width: 640px) {
+        width: min(580px, calc(100vw - 32px));
+        border-radius: 10px;
+        padding: 14px;
+      }
+
+      @media (max-width: 480px) {
+        width: min(420px, calc(100vw - 24px));
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      @media (max-width: 360px) {
+        width: calc(100vw - 16px);
+        border-radius: 6px;
+        padding: 10px;
+      }
+
+      .file-identify {
+        margin-bottom: 20px;
+        .identify-text {
+          font-weight: 400;
+          font-size: 12px;
+          color: #666666;
+        }
+
+        .file-list {
+          margin-top: 10px;
+          overflow-x: auto;
+          overflow-y: hidden;
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 8px;
+
+          // 隐藏滚动条但保持滚动功能
+          scrollbar-width: none; // Firefox
+          -ms-overflow-style: none; // IE 和 Edge
+
+          // Webkit 浏览器 (Chrome, Safari)
+          &::-webkit-scrollbar {
+            display: none;
+          }
+
+          .file-item {
+            width: 180px;
+            flex-shrink: 0;
+            height: 57px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #eeeeee;
+            display: flex;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+
+            &:hover {
+              background-color: #f8f9fa;
+              border-color: #d1d5db;
+
+              .close {
+                opacity: 1;
+                visibility: visible;
+              }
+            }
+
+            .file-icon {
+              width: 23px;
+              height: 29px;
+              margin-right: 10px;
+              margin-left: 10px;
+            }
+
+            .file-name {
+              font-weight: 400;
+              font-size: 14px;
+              color: #111111;
+              max-width: 108px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .file-size {
+              margin-top: 7px;
+              font-weight: 400;
+              font-size: 12px;
+              color: #999999;
+              max-width: 108px;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+
+              &.error {
+                color: #d83025;
+              }
+            }
+
+            .close {
+              position: absolute;
+              top: 3px;
+              right: 3px;
+              width: 15px;
+              height: 14px;
+              opacity: 0;
+              visibility: hidden;
+              transition: all 0.2s ease-in-out;
+              cursor: pointer;
+
+              &:hover {
+                transform: scale(1.1);
+              }
+
+              &.always-visible {
+                opacity: 1;
+                visibility: visible;
+              }
+            }
+          }
+        }
+      }
+
+      .input-box {
+        width: 100%;
+        textarea {
+          width: 100%;
+          font-size: inherit;
+          line-height: inherit;
+          padding-bottom: 0;
+          padding-top: var(--input-padding-top);
+          min-height: calc(var(--line-height) * 2 + var(--input-padding-top));
+          font-family: inherit;
+          display: block;
+          box-sizing: border-box;
+          word-break: break-word;
+          white-space: pre-wrap;
+          border: none;
+          margin: 0;
+          overflow: auto;
+          scrollbar-width: none;
+          resize: none;
+
+          &:focus {
+            outline: none;
+          }
+        }
+      }
+
+      .bottom-actions {
+        height: 34px;
+
+        .think-btn {
+          width: 102px;
+          height: 34px;
+          background: #ffffff;
+          border-radius: 16px;
+          border: 1px solid #eeeeee;
+          font-weight: 400;
+          font-size: 14px;
+          color: #111111;
+          cursor: pointer;
+
+          .icon {
+            width: 15px;
+            margin-right: 5px;
+          }
+
+          &.selected {
+            background: #e5ecfc;
+            border: 1px solid #ced8fb;
+            color: #546af5;
+          }
+        }
+
+        .at {
+          width: 16px;
+          margin-right: 17px;
+          cursor: pointer;
+        }
+
+        .send-btn {
+          width: 34px;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}
+
+.display-flex {
+  display: flex;
+}
+
+.justify-content-center {
+  justify-content: center;
+}
+
+.justify-content-between {
+  justify-content: space-between;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.flex-direction-column {
+  flex-direction: column;
+}
+</style>

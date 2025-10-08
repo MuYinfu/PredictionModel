@@ -4,7 +4,12 @@
     <div class="expanded-view">
       <!--头部-->
       <div class="top">
-        <img src="../../../assets/image/logo.svg" alt="" class="logo" />
+        <img
+          src="../../../assets/image/logo.svg"
+          alt=""
+          class="logo"
+          :class="{ hidden: props.isCollapsed }"
+        />
         <div class="pickup" @click="handleToggle">
           <img src="../../../assets/image/z.png" alt="收起" />
         </div>
@@ -202,6 +207,7 @@ onUnmounted(() => {
 
   &.collapsed {
     width: 0px;
+    padding: 0;
   }
 
   // 收起状态下的简洁视图

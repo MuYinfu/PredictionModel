@@ -62,138 +62,49 @@
       <div class="title">纳米技术的定义与应用解析</div>
     </div>
 
-    <div class="middel">
-      <div class="middel-content">
+    <!-- 有消息时的布局 -->
+    <template v-if="messages.length > 0">
+      <!-- 聊天消息容器 - 从上到下布局 -->
+      <div class="chat-area-container">
+        <ChatArea
+          :messages="messages"
+          :is-loading="isLoading"
+          @regenerate="regenerateMessage"
+          @edit-message="handleEditMessage"
+        />
+      </div>
+
+      <!-- 消息输入区域 - 固定在底部 -->
+      <div class="message-area-container">
+        <MessageArea
+          :show-file-upload="showFileUpload"
+          @send-message="handleSendMessage"
+        />
+      </div>
+    </template>
+
+    <!-- 无消息时的居中布局 -->
+    <template v-else>
+      <div class="no-messages">
         <div class="logo-info">
-          <img src="../../../assets/image/logo.svg" alt="" class="logo" />
-          <span>您好，纳米专家</span>
+          <img class="logo" src="../../../assets/image/logo.svg" alt="Nami" />
+          <div class="welcome-text">您好，纳米专家</div>
         </div>
-
-        <!-- 消息区 -->
         <div class="message-area">
-          <!-- 文件识别区域 -->
-          <div class="file-identify">
-            <div class="identify-text">仅识别附件中的文字</div>
-            <div class="file-list">
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">文档名称.xlsx</div>
-                    <div class="file-size">XLSX 2.56MB</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close.png" alt="" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">未提取到文字</div>
-                    <div class="file-size error">未提取到文字</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close-error.png" alt="" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">文档名称.xlsx</div>
-                    <div class="file-size">XLSX 2.56MB</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close.png" alt="" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">未提取到文字</div>
-                    <div class="file-size error">未提取到文字</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close.png" alt="" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">文档名称.xlsx</div>
-                    <div class="file-size">XLSX 2.56MB</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close.png" alt="" />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <div class="file-item">
-                  <div class="file-icon"></div>
-                  <div class="file-info">
-                    <div class="file-name">未提取到文字</div>
-                    <div class="file-size error">未提取到文字</div>
-                  </div>
-                  <div class="close">
-                    <img src="../../../assets/image/close.png" alt="" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <!-- 输入框 -->
-          <div class="input-box">
-            <textarea placeholder="给Nami发送消息" rows="2"></textarea>
-          </div>
-
-          <!-- 底部按钮区 -->
-          <div class="bottom-actions display-flex justify-content-between">
-            <el-tooltip placement="top">
-              <template #content> 先思考后回答，解决推理问题</template>
-              <div
-                class="think-btn display-flex align-items-center justify-content-center"
-              >
-                <div class="display-flex align-items-center">
-                  <div class="icon">
-                    <img src="../../../assets/image/sdsk-s.png" alt="" />
-                  </div>
-                  <div>深度思考</div>
-                </div>
-              </div>
-            </el-tooltip>
-
-            <div class="display-flex align-items-center">
-              <el-tooltip placement="top">
-                <template #content>
-                  上传附件（仅识别文字）
-                  最多50个，每个100MB，支持各类文档和图片</template
-                >
-                <div class="at">
-                  <img src="../../../assets/image/aite.png" alt="" />
-                </div>
-              </el-tooltip>
-
-              <div class="upload">
-                <!-- <img src="../../../assets/image/shangchuan.png" alt="" /> -->
-                <img src="../../../assets/image/shangchuan-l.png" alt="" />
-              </div>
-            </div>
-          </div>
+          <MessageArea
+            :show-file-upload="showFileUpload"
+            @send-message="handleSendMessage"
+          />
         </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import MessageArea from './MessageArea.vue'
+import ChatArea from '../../../components/ChatArea.vue'
+import { useChat } from '../../../composables/useChat'
 
 interface Model {
   id: string
@@ -213,19 +124,32 @@ const emit = defineEmits<{
   'toggle-sidebar': []
 }>()
 
+const showFileUpload = ref(true)
+
+// 使用聊天功能
+const {
+  messages,
+  isLoading,
+  sendMessage: sendChatMessage,
+  regenerateMessage,
+  editMessage,
+} = useChat()
+
 // 处理点击事件
 const handleToggle = () => {
   emit('toggle-sidebar')
 }
 
-const modelList: Model[] = [
-  { id: 'deepseek-v3', name: 'DeepSeek-V3' },
-  { id: 'doubao-7b', name: '豆包 - 7B' },
-  { id: 'qwen-32b', name: 'Qwen - 32B' },
-  { id: 'nami-predict', name: 'Nami预测模型' },
-]
+const modelList = ref<Model[]>([
+  { id: '1', name: 'GPT-4o' },
+  { id: '2', name: 'GPT-4o-mini' },
+  { id: '3', name: 'Claude-3.5-Sonnet' },
+  { id: '4', name: 'Claude-3-Haiku' },
+  { id: '5', name: 'Gemini-1.5-Pro' },
+  { id: '6', name: 'Gemini-1.5-Flash' },
+])
 
-const selectedModel = ref<Model>(modelList[0])
+const selectedModel = ref<Model>(modelList.value[0])
 const isDropdownOpen = ref(false)
 
 const toggleDropdown = () => {
@@ -244,6 +168,31 @@ const closeDropdown = (event: Event) => {
   }
 }
 
+const handleSendMessage = async (message: string, files?: File[]) => {
+  // 将文件转换为ChatFile格式
+  const chatFiles = files?.map(file => ({
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+    name: file.name,
+    type: file.name.split('.').pop()?.toUpperCase() || 'FILE',
+    size: formatFileSize(file.size),
+    originalFile: file,
+  }))
+
+  await sendChatMessage(message, chatFiles)
+}
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
+
+const handleEditMessage = async (messageId: string, newContent: string) => {
+  await editMessage(messageId, newContent)
+}
+
 onMounted(() => {
   document.addEventListener('click', closeDropdown)
 })
@@ -253,6 +202,20 @@ onUnmounted(() => {
 })
 </script>
 <style lang="scss" scoped>
+.content {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: relative;
+}
+
+.chat-area-container {
+  flex: 1;
+  overflow: hidden;
+  padding-bottom: 200px; // 为底部固定的MessageArea留出空间
+  min-height: 0; // 允许flex子项收缩
+}
+
 .top {
   display: flex;
   position: relative;
@@ -365,9 +328,16 @@ onUnmounted(() => {
       right: 0;
       z-index: 10;
       margin-top: 4px;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
       padding: 7px;
       box-sizing: border-box;
+      scrollbar-width: none;
+
+      // 隐藏滚动条
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
       .list-item {
         width: 142px;
@@ -378,6 +348,7 @@ onUnmounted(() => {
         justify-content: space-between;
         cursor: pointer;
         padding: 0 13px;
+        line-height: 34px;
 
         &:hover {
           background-color: #f9fafb;
@@ -396,6 +367,7 @@ onUnmounted(() => {
           font-size: 14px;
           color: #111111;
           flex: 1;
+          line-height: 1;
         }
 
         .check-icon {
@@ -418,180 +390,47 @@ onUnmounted(() => {
     color: #111111;
     width: 100%;
     text-align: center;
+
+    // 与左侧导航保持一致，在768px以下隐藏标题
+    @media (max-width: 768px) {
+      display: none;
+    }
   }
 }
 
-.middel {
+.no-messages {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  .middel-content {
-    .logo-info {
-      .logo {
-        width: 76px;
-        margin-right: 10px;
-        display: inline-block;
-      }
-      font-weight: 500;
-      font-size: 24px;
-      color: #111111;
-      vertical-align: bottom;
-      text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+
+  .logo-info {
+    display: flex;
+    align-items: center;
+    margin-bottom: 32px;
+    font-weight: 500;
+    font-size: 24px;
+    color: #111111;
+
+    .logo {
+      width: 76px;
     }
 
-    .message-area {
-      width: 778px;
-      background: #ffffff;
-      box-shadow: 0px 0px 9px 1px rgba(153, 153, 153, 0.1);
-      border-radius: 23px;
-      border: 1px solid #eeeeee;
-      margin: 32px auto;
-      padding: 13px;
-      box-sizing: border-box;
-
-      .file-identify {
-        .identify-text {
-          font-weight: 400;
-          font-size: 12px;
-          color: #666666;
-        }
-
-        .file-list {
-          margin-top: 10px;
-          overflow-y: hidden;
-          overflow-x: auto;
-          white-space: nowrap;
-          scrollbar-width: none;
-          display: flex;
-          justify-content: start;
-
-          .file-item {
-            width: 181px;
-            height: 57px;
-            background: #ffffff;
-            border-radius: 12px;
-            border: 1px solid #eeeeee;
-            margin-right: 8px;
-            display: flex;
-            align-items: center;
-            position: relative;
-            cursor: pointer;
-            transition: background-color 0.2s ease-in-out;
-
-            &:hover {
-              background-color: rgba(255, 255, 255, 0.08);
-            }
-
-            .file-icon {
-              width: 23px;
-              height: 29px;
-              margin-right: 10px;
-              margin-left: 10px;
-            }
-
-            .file-name {
-              font-weight: 400;
-              font-size: 14px;
-              color: #111111;
-              max-width: 108px;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-            }
-
-            .file-size {
-              margin-top: 7px;
-              font-weight: 400;
-              font-size: 12px;
-              color: #999999;
-              max-width: 108px;
-              overflow: hidden;
-              text-overflow: ellipsis;
-              white-space: nowrap;
-
-              &.error {
-                color: #d83025;
-              }
-            }
-
-            .close {
-              position: absolute;
-              top: 3px;
-              right: 3px;
-              width: 15px;
-              height: 14px;
-            }
-          }
-        }
-      }
-
-      .input-box {
-        width: 100%;
-        margin-top: 20px;
-        textarea {
-          width: 100%;
-          font-size: inherit;
-          line-height: inherit;
-          padding-bottom: 0;
-          padding-top: var(--input-padding-top);
-          min-height: calc(var(--line-height) * 2 + var(--input-padding-top));
-          font-family: inherit;
-          display: block;
-          box-sizing: border-box;
-          word-break: break-word;
-          white-space: pre-wrap;
-          border: none;
-          margin: 0;
-          overflow: auto;
-          scrollbar-width: none;
-          resize: none;
-
-          &:focus {
-            outline: none;
-          }
-        }
-      }
-
-      .bottom-actions {
-        height: 34px;
-
-        .think-btn {
-          width: 102px;
-          height: 34px;
-          background: #ffffff;
-          border-radius: 16px;
-          border: 1px solid #eeeeee;
-          font-weight: 400;
-          font-size: 14px;
-          color: #111111;
-          cursor: pointer;
-
-          .icon {
-            width: 15px;
-            margin-right: 5px;
-          }
-
-          &.selected {
-            background: #e5ecfc;
-            border: 1px solid #ced8fb;
-            color: #546af5;
-          }
-        }
-
-        .at {
-          width: 16px;
-          margin-right: 17px;
-          cursor: pointer;
-        }
-
-        .upload {
-          width: 34px;
-          cursor: pointer;
-        }
-      }
+    .welcome-text {
+      margin-left: 10px;
     }
   }
+}
+
+.message-area-container {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
 }
 
 .display-flex {

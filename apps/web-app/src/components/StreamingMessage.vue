@@ -6,7 +6,8 @@
         <span class="thinking-title">
           {{
             isThinkingComplete
-              ? `已深度思考（用时 ${thinkingDuration} 秒）`
+              ? //  ? `已深度思考（用时 ${thinkingDuration} 秒）`
+                `已深度思考`
               : '深度思考中...'
           }}
         </span>

@@ -174,7 +174,7 @@ export function useChat() {
     }
   }
 
-  // 编辑消息
+  // 编辑消息（实际上是重新发送一条新消息）
   const editMessage = async (messageId: string, newContent: string) => {
     const messageIndex = messages.value.findIndex(m => m.id === messageId)
     if (messageIndex === -1) return
@@ -182,15 +182,11 @@ export function useChat() {
     const message = messages.value[messageIndex]
     if (message.type !== 'user') return
 
-    // 更新消息内容
-    message.content = newContent
-    message.timestamp = new Date()
+    // 保留原有的文件附件信息
+    const originalFiles = message.files || []
 
-    // 删除该消息之后的所有消息（包括AI回复）
-    messages.value.splice(messageIndex + 1)
-
-    // 重新发送编辑后的消息
-    await sendMessage(newContent, message.files)
+    // 发送新消息，带上原有的文件信息
+    await sendMessage(newContent, originalFiles)
   }
 
   // 清空聊天记录

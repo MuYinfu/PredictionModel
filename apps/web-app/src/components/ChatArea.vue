@@ -75,7 +75,11 @@
                 />
               </svg>
             </button>
-            <button class="action-btn" title="修改" @click="startEdit(message)">
+            <!-- <button
+              class="action-btn"
+              title="重新发送"
+              @click="startEdit(message)"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path
                   d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
@@ -84,7 +88,7 @@
                   d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
                 />
               </svg>
-            </button>
+            </button> -->
           </div>
 
           <!-- 编辑输入框 -->
@@ -93,7 +97,7 @@
               ref="editTextarea"
               v-model="editingContent"
               class="edit-textarea"
-              placeholder="修改消息内容..."
+              placeholder="输入新的消息内容..."
               @keydown="handleEditKeydown"
             />
             <div class="edit-actions">
@@ -101,7 +105,7 @@
                 取消
               </button>
               <button class="edit-btn save-btn" @click="saveEdit(message)">
-                保存
+                发送
               </button>
             </div>
           </div>
@@ -132,7 +136,7 @@
                 />
               </svg>
             </button>
-            <button
+            <!-- <button
               class="action-btn"
               title="重新生成"
               @click="regenerateMessage(message)"
@@ -144,8 +148,8 @@
                   d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"
                 />
               </svg>
-            </button>
-            <button
+            </button> -->
+            <!-- <button
               class="action-btn"
               :class="{ liked: message.liked }"
               title="点赞"
@@ -156,7 +160,7 @@
                   d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
                 />
               </svg>
-            </button>
+            </button> -->
           </div>
         </div>
       </div>
@@ -207,7 +211,7 @@ const messagesContainer = ref<HTMLElement>()
 const editTextarea = ref<HTMLTextAreaElement>()
 
 // 编辑相关状态
-const hoveredMessageId = ref<string | null>(null)
+// const hoveredMessageId = ref<string | null>(null)
 const editingMessageId = ref<string | null>(null)
 const editingContent = ref('')
 
@@ -390,38 +394,38 @@ const copyMessage = async (message: ChatMessage) => {
 }
 
 // 重新生成消息
-const regenerateMessage = (message: ChatMessage) => {
-  emit('regenerate', message)
-}
+// const regenerateMessage = (message: ChatMessage) => {
+//   emit('regenerate', message)
+// }
 
 // 切换点赞状态
-const toggleLike = (_message: ChatMessage) => {
-  // TODO: 实现点赞功能
-}
+// const toggleLike = (_message: ChatMessage) => {
+//   // TODO: 实现点赞功能
+// }
 
-// 开始编辑消息
-const startEdit = (message: ChatMessage) => {
-  editingMessageId.value = message.id
-  editingContent.value = '' // 设置为空字符串，不回显原内容
-  hoveredMessageId.value = null
+// 开始重新发送消息
+// const startEdit = (message: ChatMessage) => {
+//   editingMessageId.value = message.id
+//   editingContent.value = '' // 设置为空字符串，让用户输入新内容
+//   hoveredMessageId.value = null
 
-  // 下一帧聚焦到文本框
-  nextTick(() => {
-    if (editTextarea.value) {
-      editTextarea.value.focus()
-    }
-  })
-}
+//   // 下一帧聚焦到文本框
+//   nextTick(() => {
+//     if (editTextarea.value) {
+//       editTextarea.value.focus()
+//     }
+//   })
+// }
 
-// 取消编辑
+// 取消重新发送
 const cancelEdit = () => {
   editingMessageId.value = null
   editingContent.value = ''
 }
 
-// 保存编辑
+// 发送新消息
 const saveEdit = (message: ChatMessage) => {
-  if (editingContent.value.trim() && editingContent.value !== message.content) {
+  if (editingContent.value.trim()) {
     emit('editMessage', message.id, editingContent.value.trim())
   }
   // 清空编辑状态和内容
@@ -429,7 +433,7 @@ const saveEdit = (message: ChatMessage) => {
   editingContent.value = ''
 }
 
-// 处理编辑时的键盘事件
+// 处理重新发送时的键盘事件
 const handleEditKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault()

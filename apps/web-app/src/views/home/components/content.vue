@@ -177,7 +177,6 @@ const convertSessionMessageToChatMessage = (
       isStreaming: false,
     })
   }
-  console.log(messages)
   return messages
 }
 

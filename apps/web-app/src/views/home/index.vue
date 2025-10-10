@@ -19,9 +19,17 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import side from './components/side.vue'
 import content from './components/content.vue'
+import { useChatStore } from '@/stores/chat'
+import { useUserStore } from '@/stores/user'
+
+const chatStore = useChatStore()
+const userStore = useUserStore()
+const router = useRouter()
+const route = useRoute()
 
 // 侧边栏收起状态
 const isCollapsed = ref(false)
@@ -76,9 +84,55 @@ const handleResize = () => {
   checkScreenSize()
 }
 
-onMounted(() => {
+onMounted(async () => {
   checkScreenSize()
   window.addEventListener('resize', handleResize)
+
+  // 自动请求模型列表和会话列表
+  if (userStore.token) {
+    try {
+      await Promise.all([chatStore.fetchModels(), chatStore.fetchSessions()])
+      console.log('模型列表和会话列表加载完成')
+    } catch (error) {
+      console.error('数据加载失败:', error)
+    }
+  }
+
+  // 监听路由变化，根据URL参数选中对应会话和模型
+  const handleRouteChange = () => {
+    const sessionId = route.params.sessionId as string
+    const modelId = route.params.modelId as string
+
+    if (sessionId && chatStore.sessions.length > 0) {
+      // 检查会话是否存在
+      const session = chatStore.sessions.find(
+        s => s.id.toString() === sessionId
+      )
+      if (session) {
+        chatStore.setCurrentSession(session.id)
+        console.log('根据路由参数选中会话:', sessionId)
+      } else {
+        // 如果会话不存在，跳转到首页
+        router.push('/home')
+        return
+      }
+    }
+
+    // 处理模型ID参数
+    if (modelId && chatStore.models.length > 0) {
+      const model = chatStore.models.find(m => m.id.toString() === modelId)
+      if (model) {
+        chatStore.setSelectedModel(model)
+        console.log('根据路由参数选中模型:', modelId)
+      }
+    }
+  }
+
+  // 初始化时检查路由
+  handleRouteChange()
+
+  // 监听路由变化
+  watch(() => [route.params.sessionId, route.params.modelId], handleRouteChange)
 })
 
 onUnmounted(() => {

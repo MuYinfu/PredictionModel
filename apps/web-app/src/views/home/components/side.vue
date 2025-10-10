@@ -16,55 +16,90 @@
       </div>
       <!--内容-->
       <div class="middle">
-        <div class="new" :class="{ collapsed: props.isCollapsed }">
+        <div
+          class="new"
+          :class="{ collapsed: props.isCollapsed }"
+          @click="handleNewChat"
+        >
           <img src="../../../assets/image/xx.png" alt="" />
           <span>开启新对话</span>
         </div>
+
         <div class="content">
-          <div v-for="item in 5" :key="item" class="content_item">
-            <div class="time">2025-07</div>
-            <div class="list">
-              <div
-                class="list_item"
-                @mouseenter="handleItemMouseEnter(item)"
-                @mouseleave="handleItemMouseLeave"
-                @click="handleItemClick(item)"
-              >
-                <el-tooltip
-                  :content="'User Tests Assistant with Numbers and Calculations'"
-                  placement="top-end"
-                  :disabled="!hoveredItem || hoveredItem !== item"
-                  effect="light"
-                >
-                  <div class="title">
-                    User Tests Assistant with Numbers and Calculations
-                  </div>
-                </el-tooltip>
+          <!-- 加载状态 -->
+          <div v-if="chatStore.loading" class="loading">
+            <div class="loading-text">加载中...</div>
+          </div>
+
+          <!-- 错误状态 -->
+          <div v-else-if="chatStore.error" class="error">
+            <div class="error-text">{{ chatStore.error }}</div>
+            <button class="retry-btn" @click="loadSessions">重试</button>
+          </div>
+
+          <!-- 会话列表 -->
+          <div v-else-if="chatStore.sessions.length > 0">
+            <div
+              v-for="session in chatStore.sessions"
+              :key="session.id"
+              class="content_item"
+            >
+              <div class="time">
+                {{ chatStore.formatSessionTime(session.created_at) }}
+              </div>
+              <div class="list">
                 <div
-                  class="action"
-                  @click.stop="handleActionClick(item, $event)"
+                  class="list_item"
+                  :class="{ active: chatStore.currentSessionId === session.id }"
+                  @mouseenter="handleItemMouseEnter(session.id)"
+                  @mouseleave="handleItemMouseLeave"
+                  @click="handleItemClick(session.id)"
                 >
-                  <img src="../../../assets/image/sl.png" alt="" />
-                  <!-- Action菜单 -->
-                  <div
-                    v-show="activeActionMenu === item"
-                    class="action-menu"
-                    @click.stop
+                  <el-tooltip
+                    :content="session.title"
+                    placement="top-end"
+                    :disabled="!hoveredItem || hoveredItem !== session.id"
+                    effect="light"
                   >
-                    <div class="menu-item delete" @click="handleDelete(item)">
-                      <img src="../../../assets/image/tc.png" alt="" />
-                      删除
+                    <div class="title">
+                      {{ session.title }}
+                    </div>
+                  </el-tooltip>
+                  <div
+                    class="action"
+                    @click.stop="handleActionClick(session.id, $event)"
+                  >
+                    <img src="../../../assets/image/sl.png" alt="" />
+                    <!-- Action菜单 -->
+                    <div
+                      v-show="activeActionMenu === session.id"
+                      class="action-menu"
+                      @click.stop
+                    >
+                      <div
+                        class="menu-item delete"
+                        @click="handleDelete(session.id)"
+                      >
+                        <img src="../../../assets/image/tc.png" alt="" />
+                        删除
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <!-- 空状态 -->
+          <div v-else class="empty-state">
+            <div class="empty-text">暂无历史对话</div>
+            <div class="empty-hint">点击上方按钮开始新的对话</div>
+          </div>
         </div>
       </div>
       <!--底部-->
       <div class="bottom">
-        <div class="username">用户昵称</div>
+        <div class="username">{{ userInfo.username }}</div>
         <div
           class="logout"
           @mouseenter="handleLogoutMouseEnter"
@@ -87,7 +122,22 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { useChatStore } from '@/stores/chat'
+import { ElMessage } from 'element-plus'
+
+const userStore = useUserStore()
+const chatStore = useChatStore()
+const router = useRouter()
+
+// 使用真实的用户信息
+const userInfo = computed(() => {
+  return {
+    username: userStore.username || '未知用户',
+  }
+})
 
 // 定义 props
 interface Props {
@@ -108,16 +158,22 @@ const isLogoutMenuOpen = ref(false)
 const hoveredItem = ref<number | null>(null)
 const activeActionMenu = ref<number | null>(null)
 
+// 加载会话列表
+const loadSessions = async () => {
+  await chatStore.fetchSessions()
+}
+
 // 处理点击事件
 const handleToggle = () => {
   emit('toggle-sidebar')
 }
 
 // 处理新会话
-// const handleNewChat = () => {
-//   console.log('开启新对话')
-//   // 这里可以添加实际的新会话逻辑
-// }
+const handleNewChat = () => {
+  console.log('开启新对话')
+  // 使用router跳转到home页面
+  router.push('/home')
+}
 
 // 处理logout悬浮事件
 const handleLogoutMouseEnter = () => {
@@ -138,13 +194,16 @@ const handleLogoutClick = () => {
 // 处理实际退出登录
 const handleLogout = () => {
   console.log('退出登录')
+  userStore.logout()
+  ElMessage.success('已退出登录')
+  router.push('/login')
   isLogoutMenuOpen.value = false
   // 这里可以添加实际的退出登录逻辑
 }
 
 // 处理列表项悬浮事件
-const handleItemMouseEnter = (item: number) => {
-  hoveredItem.value = item
+const handleItemMouseEnter = (sessionId: number) => {
+  hoveredItem.value = sessionId
 }
 
 const handleItemMouseLeave = () => {
@@ -154,20 +213,42 @@ const handleItemMouseLeave = () => {
 }
 
 // 处理action点击事件
-const handleActionClick = (item: number, event: Event) => {
+const handleActionClick = (sessionId: number, event: Event) => {
   event.stopPropagation()
-  activeActionMenu.value = activeActionMenu.value === item ? null : item
+  activeActionMenu.value =
+    activeActionMenu.value === sessionId ? null : sessionId
 }
 
 // 处理列表项点击事件
-const handleItemClick = (item: number) => {
-  console.log('点击列表项:', item)
+const handleItemClick = (sessionId: number) => {
+  console.log('点击会话:', sessionId)
+  chatStore.setCurrentSession(sessionId)
+  // 找到对应的会话，获取其关联的模型ID
+  const session = chatStore.sessions.find(s => s.id === sessionId)
+  const modelId = session?.model_id || chatStore.selectedModel?.id || 1
+
+  // 如果会话有关联的模型，设置为选中的模型
+  if (session?.model_id && chatStore.models.length > 0) {
+    const model = chatStore.models.find(m => m.id === session.model_id)
+    if (model) {
+      chatStore.setSelectedModel(model)
+    }
+  }
+
+  // 跳转到带会话ID和模型ID的路由
+  router.push(`/home/${sessionId}/${modelId}`)
   // 不在这里关闭菜单，让全局监听器处理
 }
 
-const handleDelete = (item: number) => {
-  console.log('删除项目:', item)
-  activeActionMenu.value = null
+const handleDelete = async (sessionId: number) => {
+  console.log('删除会话:', sessionId)
+  try {
+    await chatStore.removeSession(sessionId)
+    activeActionMenu.value = null
+  } catch (error) {
+    // 删除失败时，保持菜单打开状态，让用户可以重试
+    console.error('删除会话失败:', error)
+  }
 }
 
 // 全局点击监听器
@@ -183,9 +264,11 @@ const handleGlobalClick = (event: Event) => {
   }
 }
 
-// 生命周期管理
+// 全局点击监听器
 onMounted(() => {
   document.addEventListener('click', handleGlobalClick)
+  // 加载会话列表
+  loadSessions()
 })
 
 onUnmounted(() => {
@@ -483,6 +566,15 @@ onUnmounted(() => {
                   display: flex;
                 }
               }
+
+              &.active {
+                background: #f1f3f5;
+                border-radius: 8px;
+
+                .action {
+                  display: flex;
+                }
+              }
             }
           }
         }
@@ -604,6 +696,64 @@ onUnmounted(() => {
         to {
           opacity: 1;
           transform: translateY(0);
+        }
+      }
+    }
+
+    // 空状态样式
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+      min-height: 200px;
+
+      .empty-text {
+        font-size: 16px;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 8px;
+        line-height: 1.4;
+      }
+
+      .empty-hint {
+        font-size: 14px;
+        color: #9ca3af;
+        line-height: 1.4;
+      }
+    }
+
+    // 加载和错误状态样式
+    .loading,
+    .error {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+
+      .loading-text,
+      .error-text {
+        font-size: 14px;
+        color: #6b7280;
+        margin-bottom: 12px;
+      }
+
+      .retry-btn {
+        padding: 6px 12px;
+        background: #3b82f6;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+
+        &:hover {
+          background: #2563eb;
         }
       }
     }

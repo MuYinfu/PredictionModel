@@ -82,8 +82,14 @@
 
 <script setup lang="ts">
 import { ref, reactive, nextTick } from 'vue'
+import { login } from '@/api/auth'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { useUserStore } from '@/stores/user'
+import { useRouter } from 'vue-router'
 
+const router = useRouter()
+
+const userStore = useUserStore()
 // 表单引用
 const loginFormRef = ref<FormInstance>()
 const passwordInputRef = ref()
@@ -93,8 +99,8 @@ const loading = ref(false)
 
 // 表单数据
 const loginForm = reactive({
-  username: '',
-  password: '',
+  username: 'qin_admin',
+  password: '123',
 })
 
 let passwordType = ref('password')
@@ -144,41 +150,41 @@ const loginRules: FormRules = {
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    {
-      min: 6,
-      max: 20,
-      message: '密码长度在 6 到 20 个字符',
-      trigger: 'blur',
-    },
+    // {
+    //   min: 6,
+    //   max: 20,
+    //   message: '密码长度在 6 到 20 个字符',
+    //   trigger: 'blur',
+    // },
   ],
 }
 
 // 登录处理函数
-const handleLogin = async () => {
+const handleLogin = () => {
   if (!loginFormRef.value) return
 
-  try {
-    // 验证表单
-    await loginFormRef.value.validate()
+  loginFormRef.value.validate((valid: boolean) => {
+    if (valid) {
+      loading.value = true
 
-    loading.value = true
-
-    // 模拟登录请求
-    await new Promise(resolve => setTimeout(resolve, 1500))
-
-    // 这里应该调用实际的登录API
-    console.log('登录信息:', loginForm)
-
-    ElMessage.success('登录成功！')
-
-    // 登录成功后的跳转逻辑
-    // router.push('/dashboard')
-  } catch (error) {
-    console.error('登录失败:', error)
-    ElMessage.error('登录失败，请检查用户名和密码')
-  } finally {
-    loading.value = false
-  }
+      login(loginForm)
+        .then(res => {
+          userStore.login({
+            token: res.token,
+            username: res.username,
+            role_name: res.role_name,
+            role_id: res.role_id,
+            node_ids: res.node_ids,
+          })
+          ElMessage.success('登录成功！')
+          // 跳转到仪表盘
+          router.push('/')
+        })
+        .finally(() => {
+          loading.value = false
+        })
+    }
+  })
 }
 </script>
 <style scoped lang="scss">

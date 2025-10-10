@@ -1,8 +1,5 @@
 <template>
   <div class="chat-area">
-    <!-- 复制成功提示 -->
-    <div v-if="showCopySuccess" class="copy-success-toast">复制成功</div>
-
     <!-- 消息列表 -->
     <div ref="messagesContainer" class="messages-list">
       <div
@@ -65,7 +62,7 @@
               </div> -->
           </div>
 
-          <div class="message-actions">
+          <div v-show="shouldShowActions(message)" class="message-actions">
             <button
               class="action-btn"
               title="复制"
@@ -114,15 +111,15 @@
         <div v-if="message.type === 'ai'" style="width: 100%">
           <div class="message-content">
             <div class="message-text">
-              <div v-if="message.isStreaming" class="streaming-content">
-                {{ message.content }}<span class="cursor">|</span>
-              </div>
-              <div v-else v-html="formatContent(message.content)"></div>
+              <StreamingMessage
+                :content="message.content"
+                :is-streaming="message.isStreaming"
+                @thinking-toggle="handleThinkingToggle"
+              />
             </div>
-            <!-- <div class="message-time">{{ formatTime(message.timestamp) }}</div> -->
           </div>
 
-          <div class="message-actions">
+          <div v-show="shouldShowActions(message)" class="message-actions">
             <button
               class="action-btn"
               title="复制"
@@ -185,19 +182,25 @@
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
 
 import { type ChatMessage } from '../types/chat'
+import { ElMessage } from 'element-plus'
 
 interface Props {
   messages: ChatMessage[]
   isLoading?: boolean
+  isLoadingMore?: boolean
+  hasMore?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
+  isLoadingMore: false,
+  hasMore: true,
 })
 
 const emit = defineEmits<{
   regenerate: [message: ChatMessage]
   editMessage: [messageId: string, newContent: string]
+  loadMore: []
 }>()
 
 const messagesContainer = ref<HTMLElement>()
@@ -208,37 +211,181 @@ const hoveredMessageId = ref<string | null>(null)
 const editingMessageId = ref<string | null>(null)
 const editingContent = ref('')
 
-// 复制提示状态
-const showCopySuccess = ref(false)
+// 滚动控制状态
+const isUserInteracting = ref(false)
 
-// 格式化时间
-// const formatTime = (timestamp: Date) => {
-//   return timestamp.toLocaleTimeString('zh-CN', {
-//     hour: '2-digit',
-//     minute: '2-digit',
-//   })
-// }
+// 延迟显示状态
+const delayedShowActions = ref(new Map<string, boolean>())
 
-// 格式化内容（支持Markdown）
-const formatContent = (content: string) => {
-  return content
-    .replace(/\n/g, '<br>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/`(.*?)`/g, '<code>$1</code>')
+// 检测消息是否应该显示操作按钮
+// 常量定义
+const ACTIONS_DELAY_MS = 500
+
+// 辅助函数：检查AI思考状态
+const checkAIThinkingState = (content: string) => {
+  const hasThinkStart = content.includes('<think>')
+  const hasThinkEnd = content.includes('</think>')
+
+  // AI正在思考中
+  if (hasThinkStart && !hasThinkEnd) {
+    return { isThinking: true, hasMainContent: false }
+  }
+
+  // AI思考完成，检查是否有主要内容
+  if (hasThinkStart && hasThinkEnd) {
+    const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
+    return { isThinking: false, hasMainContent: !!mainContent }
+  }
+
+  return { isThinking: false, hasMainContent: true }
+}
+
+// 辅助函数：检查全局状态是否应该隐藏操作按钮
+const shouldHideActionsGlobally = () => {
+  // 正在加载时隐藏所有操作按钮
+  if (props.isLoading) {
+    return true
+  }
+
+  // 检查最后一条AI消息的状态
+  const lastMessage = props.messages[props.messages.length - 1]
+  if (!lastMessage || lastMessage.type !== 'ai') {
+    return false
+  }
+
+  // AI消息正在流式输出
+  if (lastMessage.isStreaming || lastMessage.streaming) {
+    return true
+  }
+
+  // 检查AI思考状态
+  const { isThinking, hasMainContent } = checkAIThinkingState(
+    lastMessage.content
+  )
+
+  // AI正在思考或思考完成但无主要内容时隐藏
+  return isThinking || !hasMainContent
+}
+
+// 辅助函数：检查消息是否已完成
+const isMessageCompleted = (message: ChatMessage): boolean => {
+  if (message.type === 'user') {
+    // 用户消息发送后即为完成状态
+    return true
+  }
+
+  if (message.type === 'ai') {
+    // AI消息需要检查是否还在流式输出
+    return !message.isStreaming && !message.streaming
+  }
+
+  return true
+}
+
+// 辅助函数：处理消息的延迟显示逻辑
+const handleDelayedShow = (message: ChatMessage): boolean => {
+  const messageId = message.id
+
+  // 如果消息还未完成，不显示按钮
+  if (!isMessageCompleted(message)) {
+    return false
+  }
+
+  // 如果已经设置了延迟显示，返回当前状态
+  if (delayedShowActions.value.has(messageId)) {
+    return delayedShowActions.value.get(messageId) || false
+  }
+
+  // 开始延迟计时
+  setTimeout(() => {
+    delayedShowActions.value.set(messageId, true)
+  }, ACTIONS_DELAY_MS)
+
+  return false
+}
+
+// 主函数：判断是否显示操作按钮
+const shouldShowActions = (message: ChatMessage): boolean => {
+  // 全局状态检查
+  if (shouldHideActionsGlobally()) {
+    return false
+  }
+
+  const lastMessage = props.messages[props.messages.length - 1]
+  const isLastMessage = lastMessage?.id === message.id
+
+  // 用户消息：最后一条消息延迟显示，其他直接显示
+  if (message.type === 'user') {
+    if (isLastMessage) {
+      return handleDelayedShow(message)
+    }
+    return true
+  }
+
+  // AI消息：处理延迟显示逻辑
+  if (message.type === 'ai') {
+    if (isLastMessage) {
+      // 最后一条AI消息：实现延迟显示
+      return handleDelayedShow(message)
+    }
+
+    // 非最后一条AI消息：直接显示
+    return true
+  }
+
+  return true
+}
+
+// 提取AI回复的主要内容（去除思考过程）
+const extractMainContent = (content: string): string => {
+  // 如果是用户消息，直接返回原内容
+  if (!content.includes('<think>')) {
+    return content
+  }
+
+  // 移除思考过程标签及其内容
+  const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
+  return mainContent
 }
 
 // 复制消息
 const copyMessage = async (message: ChatMessage) => {
   try {
-    await navigator.clipboard.writeText(message.content)
-    // 显示复制成功提示
-    showCopySuccess.value = true
-    setTimeout(() => {
-      showCopySuccess.value = false
-    }, 2000)
+    // 获取要复制的内容
+    let contentToCopy = message.content
+
+    // 如果是AI消息，只复制主要回复内容，不包括思考过程
+    if (message.type === 'ai') {
+      contentToCopy = extractMainContent(message.content)
+    }
+
+    // 检查是否支持 Clipboard API
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(contentToCopy)
+      ElMessage.success('复制成功')
+    } else {
+      // 降级方案：使用传统的 document.execCommand
+      const textArea = document.createElement('textarea')
+      textArea.value = contentToCopy
+      textArea.style.position = 'fixed'
+      textArea.style.left = '-999999px'
+      textArea.style.top = '-999999px'
+      document.body.appendChild(textArea)
+      textArea.focus()
+      textArea.select()
+
+      const successful = document.execCommand('copy')
+      document.body.removeChild(textArea)
+
+      if (successful) {
+        ElMessage.success('复制成功')
+      } else {
+        throw new Error('execCommand copy failed')
+      }
+    }
   } catch (err) {
     console.error('复制失败:', err)
+    ElMessage.error('复制失败，请手动选择文本进行复制')
   }
 }
 
@@ -249,19 +396,8 @@ const regenerateMessage = (message: ChatMessage) => {
 
 // 切换点赞状态
 const toggleLike = (_message: ChatMessage) => {
-  // 注意：这里需要根据实际的ChatMessage类型来处理
-  // message.liked = !message.liked
+  // TODO: 实现点赞功能
 }
-
-//// 显示用户消息操作按钮
-// const showUserActions = (messageId: string) => {
-//   hoveredMessageId.value = messageId
-// }
-//
-// // 隐藏用户消息操作按钮
-// const hideUserActions = () => {
-//   hoveredMessageId.value = null
-// }
 
 // 开始编辑消息
 const startEdit = (message: ChatMessage) => {
@@ -307,6 +443,17 @@ const handleEditKeydown = (event: KeyboardEvent) => {
   }
 }
 
+// 处理思考过程切换
+const handleThinkingToggle = (_isExpanded: boolean) => {
+  // 设置用户交互标志，暂时禁用自动滚动
+  isUserInteracting.value = true
+
+  // 500ms 后重新启用自动滚动
+  setTimeout(() => {
+    isUserInteracting.value = false
+  }, 500)
+}
+
 // 滚动到底部
 const scrollToBottom = () => {
   nextTick(() => {
@@ -318,8 +465,23 @@ const scrollToBottom = () => {
 
 // 监听消息变化，自动滚动到底部
 const observer = new MutationObserver(() => {
-  scrollToBottom()
+  // 如果用户正在交互（如展开/收起思考过程），则不自动滚动
+  if (!isUserInteracting.value) {
+    scrollToBottom()
+  }
 })
+
+// 处理滚动加载更多
+const handleScroll = () => {
+  if (!messagesContainer.value || props.isLoadingMore || !props.hasMore) return
+
+  const { scrollTop } = messagesContainer.value
+
+  // 当滚动到顶部附近时（距离顶部小于100px），触发加载更多
+  if (scrollTop < 100) {
+    emit('loadMore')
+  }
+}
 
 onMounted(() => {
   if (messagesContainer.value) {
@@ -328,12 +490,20 @@ onMounted(() => {
       subtree: true,
       characterData: true,
     })
+
+    // 添加滚动监听
+    messagesContainer.value.addEventListener('scroll', handleScroll)
   }
   scrollToBottom()
 })
 
 onUnmounted(() => {
   observer.disconnect()
+
+  // 移除滚动监听
+  if (messagesContainer.value) {
+    messagesContainer.value.removeEventListener('scroll', handleScroll)
+  }
 })
 
 // 暴露方法给父组件
@@ -428,7 +598,7 @@ $error-color: #e74c3c;
 
   .message-content {
     flex: 1;
-    max-width: 70%;
+    max-width: 100%;
     word-wrap: break-word;
     word-break: break-word;
     overflow-wrap: break-word;
@@ -541,7 +711,7 @@ $error-color: #e74c3c;
 
   .message-content {
     flex: 1;
-    max-width: 70%;
+    max-width: 100%;
     word-wrap: break-word;
     word-break: break-word;
     overflow-wrap: break-word;
@@ -568,13 +738,23 @@ $error-color: #e74c3c;
   color: $text-light;
   @include transition;
 
-  &:hover {
+  &:hover:not(.disabled) {
     background: #e5e5e5;
     color: $text-color;
   }
 
   &.liked {
     color: $error-color;
+  }
+
+  &.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+
+    &:hover {
+      background: none;
+      color: $text-light;
+    }
   }
 
   svg {
@@ -671,23 +851,6 @@ $error-color: #e74c3c;
     opacity: 1;
   }
 }
-
-// 复制成功提示样式
-.copy-success-toast {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  background: #4ade80;
-  color: white;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
-  animation: slideInRight 0.3s ease-out;
-}
-
 @keyframes slideInRight {
   from {
     transform: translateX(100%);
@@ -769,7 +932,7 @@ $error-color: #e74c3c;
 
   .user-message .message-content,
   .ai-message .message-content {
-    max-width: 85%;
+    max-width: 100%;
   }
 
   .user-avatar,
@@ -866,3 +1029,4 @@ $error-color: #e74c3c;
   }
 }
 </style>
+tyle>

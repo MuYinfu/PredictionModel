@@ -69,7 +69,6 @@ const router = createRouter({
     },
   ],
 })
-console.log(router)
 // 路由守卫
 router.beforeEach(async (to, from, next) => {
   // 动态导入auth store以避免循环依赖

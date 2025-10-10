@@ -73,7 +73,7 @@ const http: ReturnType<typeof createRequest> = createRequest({
       if ((response.data as ResponseData<T>).data) {
         return (response.data as ResponseData<T>).data
       } else {
-        return null as T
+        return {} as T
       }
     } else if (
       response.data &&

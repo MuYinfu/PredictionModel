@@ -4,7 +4,7 @@ export class ChatApiService {
   private baseUrl = 'http://localhost:3001' // 假设后端运行在3001端口
 
   async sendMessage(
-    message: string,
+    _message: string,
     onChunk?: (chunk: string) => void
   ): Promise<string> {
     // 模拟SSE流式响应

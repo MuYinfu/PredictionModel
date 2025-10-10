@@ -69,8 +69,11 @@
         <ChatArea
           :messages="messages"
           :is-loading="isLoading"
+          :is-loading-more="isLoadingMessages"
+          :has-more="hasMoreMessages"
           @regenerate="regenerateMessage"
-          @edit-message="handleEditMessage"
+          @edit-message="editMessage"
+          @load-more="handleLoadMore"
         />
       </div>
 
@@ -101,15 +104,18 @@
   </div>
 </template>
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import MessageArea from './MessageArea.vue'
 import ChatArea from '../../../components/ChatArea.vue'
 import { useChat } from '../../../composables/useChat'
+import { useChatStore } from '@/stores/chat'
+import { sessionInfo } from '@/api/chat'
+import type { Model, SessionMessage, ChatMessage } from '@/types/chat'
 
-interface Model {
-  id: string
-  name: string
-}
+const chatStore = useChatStore()
+const router = useRouter()
+const route = useRoute()
 
 // 接收 props
 defineProps({
@@ -133,23 +139,161 @@ const {
   sendMessage: sendChatMessage,
   regenerateMessage,
   editMessage,
+  clearMessages,
+  setMessages,
 } = useChat()
+
+// 消息加载状态
+const isLoadingMessages = ref(false)
+const hasMoreMessages = ref(true)
+const currentCursor = ref(0) // 游标分页的当前位置
+
+// 将API返回的SessionMessage转换为ChatMessage格式
+const convertSessionMessageToChatMessage = (
+  sessionMessage: SessionMessage
+): ChatMessage[] => {
+  const messages: ChatMessage[] = []
+
+  // 用户消息
+  if (sessionMessage.content) {
+    messages.push({
+      id: `user_${sessionMessage.id}`,
+      type: 'user',
+      content: sessionMessage.content,
+      timestamp: new Date(sessionMessage.created_at * 1000), // 转换为毫秒
+      streaming: false,
+      isStreaming: false,
+    })
+  }
+
+  // AI回复消息
+  if (sessionMessage.return) {
+    messages.push({
+      id: `ai_${sessionMessage.id}`,
+      type: 'ai',
+      content: sessionMessage.return,
+      timestamp: new Date(sessionMessage.created_at * 1000), // 转换为毫秒
+      streaming: false,
+      isStreaming: false,
+    })
+  }
+  console.log(messages)
+  return messages
+}
+
+// 加载会话消息
+const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
+  if (isLoadingMessages.value) return
+
+  try {
+    isLoadingMessages.value = true
+
+    const response = await sessionInfo({
+      session_id: sessionId,
+      id: cursor,
+      num: num,
+    })
+
+    if (response.sessions && response.sessions.length > 0) {
+      // 转换消息格式
+      const newMessages: ChatMessage[] = []
+      response.sessions.forEach(sessionMessage => {
+        const convertedMessages =
+          convertSessionMessageToChatMessage(sessionMessage)
+        newMessages.push(...convertedMessages)
+      })
+
+      // 按时间戳排序（升序，最早的消息在前）
+      newMessages.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
+
+      if (cursor === 0) {
+        // 首次加载，替换所有消息
+        setMessages(newMessages)
+      } else {
+        // 加载更多，智能合并历史消息
+        const currentMessages = messages.value
+        const allMessages = [...newMessages, ...currentMessages]
+
+        // 按时间戳重新排序，确保消息顺序正确
+        allMessages.sort(
+          (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+        )
+
+        // 去重处理（基于消息ID）
+        const uniqueMessages = allMessages.filter(
+          (message, index, array) =>
+            array.findIndex(m => m.id === message.id) === index
+        )
+
+        setMessages(uniqueMessages)
+      }
+
+      // 更新游标位置（使用最早消息的ID作为下一次查询的游标）
+      if (response.sessions.length > 0) {
+        const earliestMessage = response.sessions[response.sessions.length - 1]
+        currentCursor.value = earliestMessage.id
+      }
+
+      // 检查是否还有更多消息
+      hasMoreMessages.value = response.sessions.length === num
+    } else {
+      // 没有更多消息
+      hasMoreMessages.value = false
+      if (cursor === 0) {
+        // 首次加载但没有消息，清空消息列表
+        clearMessages()
+      }
+    }
+  } catch (error) {
+    console.error('加载会话消息失败:', error)
+    if (cursor === 0) {
+      // 首次加载失败，清空消息列表
+      clearMessages()
+    }
+  } finally {
+    isLoadingMessages.value = false
+  }
+}
+
+// 监听路由变化，加载对应会话的消息
+watch(
+  () => route.params.sessionId,
+  newSessionId => {
+    if (newSessionId && newSessionId !== 'default') {
+      const sessionId = parseInt(newSessionId as string, 10)
+      if (!isNaN(sessionId)) {
+        // 重置状态
+        currentCursor.value = 0
+        hasMoreMessages.value = true
+        // 加载会话消息
+        loadSessionMessages(sessionId)
+      }
+    } else {
+      // 没有会话ID或为默认值，清空消息
+      clearMessages()
+    }
+  },
+  { immediate: true }
+)
+
+// 处理加载更多消息
+const handleLoadMore = () => {
+  const sessionId = parseInt(route.params.sessionId as string, 10)
+  if (!isNaN(sessionId) && hasMoreMessages.value && !isLoadingMessages.value) {
+    loadSessionMessages(sessionId, currentCursor.value, 5)
+  }
+}
 
 // 处理点击事件
 const handleToggle = () => {
   emit('toggle-sidebar')
 }
 
-const modelList = ref<Model[]>([
-  { id: '1', name: 'GPT-4o' },
-  { id: '2', name: 'GPT-4o-mini' },
-  { id: '3', name: 'Claude-3.5-Sonnet' },
-  { id: '4', name: 'Claude-3-Haiku' },
-  { id: '5', name: 'Gemini-1.5-Pro' },
-  { id: '6', name: 'Gemini-1.5-Flash' },
-])
-
-const selectedModel = ref<Model>(modelList.value[0])
+// 使用 chat store 中的模型数据
+const modelList = computed(() => chatStore.models)
+const selectedModel = computed(
+  () => chatStore.selectedModel || { id: '', name: '加载中...' }
+)
 const isDropdownOpen = ref(false)
 
 const toggleDropdown = () => {
@@ -157,8 +301,17 @@ const toggleDropdown = () => {
 }
 
 const selectModel = (model: Model) => {
-  selectedModel.value = model
+  chatStore.setSelectedModel(model)
   isDropdownOpen.value = false
+
+  // 更新路由参数，保持当前会话ID，更新模型ID
+  const currentSessionId = chatStore.currentSessionId
+  if (currentSessionId) {
+    router.push(`/home/${currentSessionId}/${model.id}`)
+  } else {
+    // 如果没有当前会话，只更新模型ID，会话ID使用默认值
+    router.push(`/home/default/${model.id}`)
+  }
 }
 
 const closeDropdown = (event: Event) => {
@@ -169,6 +322,20 @@ const closeDropdown = (event: Event) => {
 }
 
 const handleSendMessage = async (message: string, files?: File[]) => {
+  // 检查是否有选中的会话，如果没有选中会话则先创建新会话
+  if (!chatStore.currentSessionId) {
+    try {
+      const newSession = await chatStore.createSession()
+      console.log('没有选中会话，已自动创建新会话')
+      // 跳转到新会话的路由，包含模型ID
+      const modelId = chatStore.selectedModel?.id || 'default'
+      router.push(`/home/${newSession.id}/${modelId}`)
+    } catch (error) {
+      console.error('创建新会话失败:', error)
+      return // 如果创建会话失败，不继续发送消息
+    }
+  }
+
   // 将文件转换为ChatFile格式
   const chatFiles = files?.map(file => ({
     id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
@@ -187,10 +354,6 @@ const formatFileSize = (bytes: number): string => {
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
-}
-
-const handleEditMessage = async (messageId: string, newContent: string) => {
-  await editMessage(messageId, newContent)
 }
 
 onMounted(() => {
@@ -316,7 +479,7 @@ onUnmounted(() => {
 
     .list {
       width: 156px;
-      height: 160px;
+      max-height: 160px;
       background: #ffffff;
       box-shadow: 0px 0px 9px 1px rgba(153, 153, 153, 0.1);
       border-radius: 12px;

@@ -45,9 +45,10 @@
                   </svg>
                 </div>
                 <div class="file-info">
-                  <div class="file-name">{{ file.name }}</div>
+                  <div class="file-name">{{ file.original_name }}</div>
                   <div class="file-details">
-                    {{ file.type }} • {{ file.size }}
+                    {{ file.content_type }} •
+                    {{ formatFileSize(file.file_size) }}
                   </div>
                 </div>
               </div>
@@ -218,6 +219,15 @@ const isUserInteracting = ref(false)
 
 // 延迟显示状态
 const delayedShowActions = ref(new Map<string, boolean>())
+
+// 格式化文件大小
+const formatFileSize = (bytes: number): string => {
+  if (bytes === 0) return '0 B'
+  const k = 1024
+  const sizes = ['B', 'KB', 'MB', 'GB']
+  const i = Math.floor(Math.log(bytes) / Math.log(k))
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+}
 
 // 检测消息是否应该显示操作按钮
 // 常量定义
@@ -625,6 +635,10 @@ $error-color: #e74c3c;
     word-wrap: break-word;
     word-break: break-word;
     overflow-wrap: break-word;
+    justify-content: flex-end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
   }
 
   .message-files {
@@ -703,6 +717,8 @@ $error-color: #e74c3c;
     word-break: break-word;
     overflow-wrap: break-word;
     white-space: pre-wrap;
+    width: max-content;
+    max-width: 100%;
   }
 
   .message-time {

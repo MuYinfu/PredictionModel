@@ -1,9 +1,12 @@
 export interface ChatFile {
   id: string
-  name: string
-  type: string
-  size: string
-  originalFile?: File
+  original_name: string // 原始文件名，与后端字段一致
+  saved_name: string // 保存的文件名，与后端字段一致
+  save_path: string // 上传后的文件路径
+  file_size: number // 文件大小，与后端字段一致
+  content_type: string // 文件类型，与后端字段一致
+  error_message?: string // 上传错误信息，存在则表示上传失败
+  originalFile?: File // 前端使用的原始文件对象
 }
 
 export interface ChatMessage {

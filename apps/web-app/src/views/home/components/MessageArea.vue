@@ -13,20 +13,22 @@
             <div v-for="file in uploadedFiles" :key="file.id" class="file-item">
               <div class="file-icon"></div>
               <div class="file-info">
-                <div class="file-name">{{ file.name }}</div>
-                <div class="file-size" :class="{ error: file.error }">
+                <div class="file-name">{{ file.original_name }}</div>
+                <div class="file-size" :class="{ error: file.error_message }">
                   {{
-                    file.error ? '未提取到文字' : `${file.type} ${file.size}`
+                    file.error_message
+                      ? file.error_message || '上传失败'
+                      : `${formatFileSize(file.file_size)}`
                   }}
                 </div>
               </div>
               <div
                 class="close"
-                :class="{ 'always-visible': file.error }"
+                :class="{ 'always-visible': file.error_message }"
                 @click="removeFile(file.id)"
               >
                 <img
-                  v-if="file.error"
+                  v-if="file.error_message"
                   src="../../../assets/image/close-error.png"
                   alt=""
                 />
@@ -90,8 +92,8 @@
 
             <!-- 消息发送/终止 -->
             <div class="send-btn" @click="handleSendOrStop">
-              <!-- 正在加载时显示终止按钮 -->
-              <el-tooltip v-if="props.isLoading" placement="top">
+              <!-- AI正在回复时显示终止按钮 -->
+              <el-tooltip v-if="props.isStreaming" placement="top">
                 <template #content>终止对话</template>
                 <div class="stop-btn">
                   <svg
@@ -135,21 +137,25 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { uploadFiles } from '@/api/chat'
 
 // 文件接口定义
 interface UploadedFile {
   id: string
-  name: string
-  type: string
-  size: string
-  error: boolean
-  originalFile?: File
+  original_name: string // 原始文件名
+  saved_name?: string // 保存的文件名
+  save_path?: string // 上传后的文件路径
+  file_size: number // 文件大小
+  content_type: string // 文件类型
+  error_message?: string // 上传错误信息，存在则表示上传失败
+  originalFile?: File // 前端使用的原始文件对象
 }
 
 // Props
 const props = defineProps<{
   showFileUpload?: boolean
   isLoading?: boolean
+  isStreaming?: boolean
 }>()
 
 // Emits
@@ -168,7 +174,7 @@ const uploadedFiles = ref<UploadedFile[]>([])
 
 // 计算属性
 const hasErrorFiles = computed(() => {
-  return uploadedFiles.value.some(file => file.error)
+  return uploadedFiles.value.some(file => file.error_message)
 })
 
 // 方法
@@ -188,43 +194,55 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
-const getFileType = (fileName: string): string => {
-  const extension = fileName.split('.').pop()?.toUpperCase()
-  return extension || 'FILE'
-}
-
 const handleFileUpload = async (event: Event) => {
   const target = event.target as HTMLInputElement
   const files = target.files
   if (files && files.length > 0) {
     const fileArray = Array.from(files)
 
-    // 添加文件到列表
+    // 添加文件到列表（先显示上传中状态）
+    const newFiles: UploadedFile[] = []
     for (const file of fileArray) {
       const fileId =
         Date.now().toString() + Math.random().toString(36).substr(2, 9)
       const newFile: UploadedFile = {
         id: fileId,
-        name: file.name,
-        type: getFileType(file.name),
-        size: formatFileSize(file.size),
+        original_name: file.name,
+        file_size: file.size,
+        content_type: file.type,
         error: false,
         originalFile: file,
       }
       uploadedFiles.value.push(newFile)
+      newFiles.push(newFile)
     }
 
-    // 模拟上传到后端
+    // 调用真实的上传API
     try {
-      // 这里应该调用实际的API
-      await uploadFilesToBackend(fileArray)
-      // 文件上传成功，但不立即发送，等待用户点击发送按钮
+      const uploadResponse = await uploadFiles(fileArray)
+
+      // 更新文件列表，处理上传结果
+      uploadResponse.uploads.forEach((uploadedFile, index) => {
+        if (newFiles[index]) {
+          if (uploadedFile.error_message) {
+            // 如果有错误信息，设置错误信息
+            newFiles[index].error_message = uploadedFile.error_message
+          } else {
+            // 上传成功，更新文件信息
+            newFiles[index].saved_name = uploadedFile.saved_name
+            newFiles[index].save_path = uploadedFile.save_path
+            newFiles[index].file_size = uploadedFile.file_size
+            newFiles[index].content_type = uploadedFile.content_type
+          }
+        }
+      })
+
+      console.log('文件上传处理完成:', uploadResponse)
     } catch (error) {
       console.error('文件上传失败:', error)
-      // 标记最后上传的文件为错误状态
-      const lastFiles = uploadedFiles.value.slice(-fileArray.length)
-      lastFiles.forEach(file => {
-        file.error = true
+      // 标记所有文件为错误状态
+      newFiles.forEach(file => {
+        file.error_message = '网络错误或服务器异常'
       })
     }
 
@@ -233,23 +251,6 @@ const handleFileUpload = async (event: Event) => {
       target.value = ''
     }
   }
-}
-
-const uploadFilesToBackend = async (files: File[]): Promise<any> => {
-  // 模拟API调用
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      // 模拟随机成功/失败
-      if (Math.random() > 0.3) {
-        resolve({
-          success: true,
-          files: files.map(f => ({ name: f.name, extracted: true })),
-        })
-      } else {
-        reject(new Error('上传失败'))
-      }
-    }, 1000)
-  })
 }
 
 const removeFile = (fileId: string) => {
@@ -265,11 +266,11 @@ const handleKeyDown = (event: KeyboardEvent) => {
 }
 
 const handleSendOrStop = () => {
-  if (props.isLoading) {
-    // 如果正在加载，发送停止事件
+  if (props.isStreaming) {
+    // 如果AI正在回复，发送停止事件
     emit('stopMessage')
   } else {
-    // 如果未加载，发送消息
+    // 如果AI未在回复，发送消息
     sendMessage()
   }
 }
@@ -281,7 +282,7 @@ const sendMessage = () => {
   }
 
   const messageContent = inputContent.value.trim()
-  const attachedFiles = uploadedFiles.value.filter(file => !file.error)
+  const attachedFiles = uploadedFiles.value.filter(file => !file.error_message)
 
   // 必须有文本内容或文件才能发送
   if (messageContent || attachedFiles.length > 0) {
@@ -289,9 +290,7 @@ const sendMessage = () => {
     emit(
       'sendMessage',
       messageContent,
-      attachedFiles.length > 0
-        ? attachedFiles.map(f => f.originalFile!)
-        : undefined
+      attachedFiles.length > 0 ? attachedFiles : undefined
     )
 
     // 清空输入内容和文件列表

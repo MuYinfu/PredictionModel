@@ -146,3 +146,30 @@ export const sessionDelete = (data: {
 }): Promise<{ message: string }> => {
   return http.post('/user/session/delete', data)
 }
+
+// 文件上传接口
+export interface UploadFileResponse {
+  original_name: string
+  saved_name: string
+  save_path: string
+  file_size: number
+  content_type: string
+  error_message?: string // 上传错误信息，存在则表示上传失败
+}
+
+export interface UploadResponse {
+  uploads: UploadFileResponse[]
+}
+
+export const uploadFiles = (files: File[]): Promise<UploadResponse> => {
+  const formData = new FormData()
+  files.forEach(file => {
+    formData.append('file', file)
+  })
+
+  return http.post('/user/upload', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  })
+}

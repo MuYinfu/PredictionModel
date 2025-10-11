@@ -82,6 +82,7 @@
         <MessageArea
           :show-file-upload="showFileUpload"
           :is-loading="isLoading"
+          :is-streaming="isStreaming"
           @send-message="handleSendMessage"
           @stop-message="handleStopMessage"
         />
@@ -115,7 +116,7 @@ import ChatArea from '../../../components/ChatArea.vue'
 import { useChat } from '../../../composables/useChat'
 import { useChatStore } from '@/stores/chat'
 import { sessionInfo } from '@/api/chat'
-import type { Model, SessionMessage, ChatMessage } from '@/types/chat'
+import type { Model, SessionMessage, ChatMessage, ChatFile } from '@/types/chat'
 
 const chatStore = useChatStore()
 const router = useRouter()
@@ -140,6 +141,7 @@ const showFileUpload = ref(true)
 const {
   messages,
   isLoading,
+  isStreaming,
   sendMessage: sendChatMessage,
   regenerateMessage,
   editMessage,
@@ -352,7 +354,7 @@ const closeDropdown = (event: Event) => {
   }
 }
 
-const handleSendMessage = async (message: string, files?: File[]) => {
+const handleSendMessage = async (message: string, files?: ChatFile[]) => {
   // 检查是否有选中的会话，如果没有选中会话则先创建新会话
   if (!chatStore.currentSessionId) {
     try {
@@ -367,29 +369,12 @@ const handleSendMessage = async (message: string, files?: File[]) => {
     }
   }
 
-  // 将文件转换为ChatFile格式
-  const chatFiles = files?.map(file => ({
-    id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-    name: file.name,
-    type: file.name.split('.').pop()?.toUpperCase() || 'FILE',
-    size: formatFileSize(file.size),
-    originalFile: file,
-  }))
-
-  await sendChatMessage(message, chatFiles)
+  await sendChatMessage(message, files)
 }
 
 const handleStopMessage = () => {
   // 调用 useChat 中的停止方法
   stopChatMessage()
-}
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
 onMounted(() => {

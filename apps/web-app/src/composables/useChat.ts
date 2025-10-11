@@ -5,7 +5,8 @@ import { useChatStore } from '../stores/chat'
 
 export function useChat() {
   const messages = ref<ChatMessage[]>([])
-  const isLoading = ref(false)
+  const isLoading = ref(false) // 用于loading-message显示（SSE未开始）
+  const isStreaming = ref(false) // 用于终止按钮显示（AI正在回复或等待回复）
   const currentStreamingMessage = ref<ChatMessage | null>(null)
   const isConnected = ref(false)
   const error = ref<string | null>(null)
@@ -41,12 +42,14 @@ export function useChat() {
     files?: ChatFile[],
     timestamp?: Date
   ): ChatMessage => {
+    const chatFiles: ChatFile[] = files || []
+
     const message: ChatMessage = {
       id: Date.now().toString(),
       type: 'user',
       content,
       timestamp: timestamp || new Date(),
-      files: files || [],
+      files: chatFiles,
     }
     insertMessageByTimestamp(message)
     return message
@@ -100,8 +103,9 @@ export function useChat() {
     // 创建新的 AbortController
     abortController.value = new AbortController()
 
-    // 开始加载状态
+    // 开始加载和流式状态
     isLoading.value = true
+    isStreaming.value = true
 
     try {
       // 使用 sessionSse API 发送消息
@@ -110,7 +114,7 @@ export function useChat() {
           message: content,
           model_id: chatStore.selectedModel?.id,
           session_id: chatStore.currentSession?.id as number,
-          file: [],
+          file: files ? files.map(f => f.save_path) : [],
         },
         {
           // onMessage 回调 - 处理流式响应
@@ -120,6 +124,7 @@ export function useChat() {
             if (!currentStreamingMessage.value) {
               addAIMessage()
               isLoading.value = false // 收到第一个响应时立即隐藏 loading-message
+              // isStreaming 保持 true，继续显示终止按钮
             }
             updateStreamingMessage(chunk)
           },
@@ -127,6 +132,7 @@ export function useChat() {
           onComplete: () => {
             completeStreamingMessage()
             isLoading.value = false
+            isStreaming.value = false // AI回复完成，隐藏终止按钮
             abortController.value = null
             currentUserMessageId.value = null
           },
@@ -134,6 +140,7 @@ export function useChat() {
           onError: (error: Error) => {
             console.error('SSE 发送消息失败:', error)
             isLoading.value = false
+            isStreaming.value = false // 出错时也要隐藏终止按钮
             abortController.value = null
             currentUserMessageId.value = null
 
@@ -163,6 +170,7 @@ export function useChat() {
     } catch (err) {
       console.error('发送消息失败:', err)
       isLoading.value = false
+      isStreaming.value = false
       abortController.value = null
       currentUserMessageId.value = null
 
@@ -258,6 +266,7 @@ export function useChat() {
   return {
     messages,
     isLoading,
+    isStreaming,
     isConnected,
     error,
     sendMessage,

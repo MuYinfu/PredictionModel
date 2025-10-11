@@ -5,7 +5,7 @@
         <div class="ys" @click="handleToggle">
           <img src="../../../assets/image/ys.png" alt="" />
         </div>
-        <div class="xx">
+        <div class="xx" @click="handleNewChat">
           <img src="../../../assets/image/xx.png" alt="" />
         </div>
       </div>
@@ -59,7 +59,7 @@
           </div>
         </div>
       </div>
-      <div class="title">纳米技术的定义与应用解析</div>
+      <div class="title">{{ currentSessionTitle }}</div>
     </div>
 
     <!-- 有消息时的布局 -->
@@ -288,11 +288,38 @@ const handleToggle = () => {
   emit('toggle-sidebar')
 }
 
+const handleNewChat = () => {
+  console.log('开启新对话')
+  // 使用router跳转到home页面
+  router.push('/home')
+}
+
 // 使用 chat store 中的模型数据
 const modelList = computed(() => chatStore.models)
 const selectedModel = computed(
   () => chatStore.selectedModel || { id: '', name: '加载中...' }
 )
+
+// 当前会话标题
+const currentSessionTitle = computed(() => {
+  const currentSession = chatStore.currentSession
+  if (!currentSession) {
+    return '新对话'
+  }
+
+  // 如果会话有标题且不为空，使用会话标题
+  if (currentSession.title && currentSession.title.trim()) {
+    return currentSession.title
+  }
+
+  // 如果会话没有标题，根据消息数量显示不同的默认标题
+  const messageCount = messages.value.length
+  if (messageCount === 0) {
+    return '新对话'
+  } else {
+    return `对话 ${currentSession.id}`
+  }
+})
 const isDropdownOpen = ref(false)
 
 const toggleDropdown = () => {

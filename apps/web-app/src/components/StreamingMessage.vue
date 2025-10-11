@@ -145,7 +145,7 @@ const formatContent = (content: string) => {
   // 处理代码块（三个反引号）
   formatted = formatted.replace(
     /```(\w+)?\n([\s\S]*?)```/g,
-    (match, lang, code) => {
+    (_match, lang, code) => {
       const language = lang || 'text'
       return `<pre class="code-block"><code class="language-${language}">${escapeHtml(
         code.trim()

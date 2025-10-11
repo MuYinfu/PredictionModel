@@ -88,22 +88,43 @@
               </div>
             </el-tooltip>
 
-            <!-- 消息发送 -->
-            <div class="send-btn" @click="sendMessage">
-              <el-tooltip
-                v-if="!inputContent.length || hasErrorFiles"
-                placement="top"
-              >
-                <template #content>
-                  {{
-                    hasErrorFiles ? '请删除异常文件再发送' : '请输入你的问题'
-                  }}
-                </template>
-                <div>
-                  <img src="../../../assets/image/shangchuan.png" alt="" />
+            <!-- 消息发送/终止 -->
+            <div class="send-btn" @click="handleSendOrStop">
+              <!-- 正在加载时显示终止按钮 -->
+              <el-tooltip v-if="props.isLoading" placement="top">
+                <template #content>终止对话</template>
+                <div class="stop-btn">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <rect x="6" y="6" width="12" height="12" rx="2" ry="2" />
+                  </svg>
                 </div>
               </el-tooltip>
-              <img v-else src="../../../assets/image/shangchuan-a.png" alt="" />
+              <!-- 未加载时显示发送按钮 -->
+              <template v-else>
+                <el-tooltip
+                  v-if="!inputContent.length || hasErrorFiles"
+                  placement="top"
+                >
+                  <template #content>
+                    {{
+                      hasErrorFiles ? '请删除异常文件再发送' : '请输入你的问题'
+                    }}
+                  </template>
+                  <div>
+                    <img src="../../../assets/image/shangchuan.png" alt="" />
+                  </div>
+                </el-tooltip>
+                <img
+                  v-else
+                  src="../../../assets/image/shangchuan-a.png"
+                  alt=""
+                />
+              </template>
             </div>
           </div>
         </div>
@@ -126,13 +147,15 @@ interface UploadedFile {
 }
 
 // Props
-defineProps<{
+const props = defineProps<{
   showFileUpload?: boolean
+  isLoading?: boolean
 }>()
 
 // Emits
 const emit = defineEmits<{
   sendMessage: [message: string, files?: File[]]
+  stopMessage: []
 }>()
 
 // 移除聊天功能，现在由ChatContainer组件单独处理
@@ -237,6 +260,16 @@ const handleKeyDown = (event: KeyboardEvent) => {
   // 按回车键发送消息（不按Shift键）
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault() // 阻止默认的换行行为
+    sendMessage()
+  }
+}
+
+const handleSendOrStop = () => {
+  if (props.isLoading) {
+    // 如果正在加载，发送停止事件
+    emit('stopMessage')
+  } else {
+    // 如果未加载，发送消息
     sendMessage()
   }
 }
@@ -501,6 +534,28 @@ const sendMessage = () => {
         .send-btn {
           width: 34px;
           cursor: pointer;
+        }
+
+        .stop-btn {
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          background: #ff4757;
+          color: white;
+          cursor: pointer;
+          transition: all 0.2s ease;
+
+          &:hover {
+            background: #ff3742;
+          }
+
+          svg {
+            width: 18px;
+            height: 18px;
+          }
         }
       }
     }

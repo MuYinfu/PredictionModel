@@ -38,6 +38,7 @@ export interface SessionSseOptions {
   onMessage?: (content: string) => void
   onComplete?: () => void
   onError?: (error: Error) => void
+  signal?: AbortSignal
 }
 
 /**
@@ -53,7 +54,7 @@ export async function sessionSse(
   },
   options: SessionSseOptions = {}
 ): Promise<void> {
-  const { onMessage, onComplete, onError } = options
+  const { onMessage, onComplete, onError, signal } = options
 
   try {
     // 获取基础配置和 token（复用 HTTP 封装的逻辑）
@@ -72,6 +73,7 @@ export async function sessionSse(
       method: 'POST',
       headers,
       body: JSON.stringify(params),
+      signal,
     })
 
     if (!response.ok) {
@@ -118,6 +120,12 @@ export async function sessionSse(
       }
     }
   } catch (error) {
+    // 检查是否是用户主动中断的 AbortError
+    if (error instanceof Error && error.name === 'AbortError') {
+      // 用户主动中断，调用 onComplete 而不是 onError
+      onComplete?.()
+      return
+    }
     onError?.(error instanceof Error ? error : new Error(String(error)))
   }
 }

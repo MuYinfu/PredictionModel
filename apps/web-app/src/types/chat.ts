@@ -15,6 +15,7 @@ export interface ChatMessage {
   isStreaming?: boolean
   liked?: boolean
   files?: ChatFile[]
+  terminated?: boolean // 标识消息是否被终止
 }
 
 export interface ChatOptions {

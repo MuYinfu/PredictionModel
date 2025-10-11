@@ -5,10 +5,12 @@
       <div class="thinking-header" @click="toggleThinking">
         <span class="thinking-title">
           {{
-            isThinkingComplete
-              ? //  ? `已深度思考（用时 ${thinkingDuration} 秒）`
-                `已深度思考`
-              : '深度思考中...'
+            props.terminated
+              ? '已终止'
+              : isThinkingComplete
+                ? //  ? `已深度思考（用时 ${thinkingDuration} 秒）`
+                  `已深度思考`
+                : '深度思考中...'
           }}
         </span>
         <button class="thinking-toggle" :class="{ expanded: showThinking }">
@@ -57,10 +59,12 @@ import { ref, computed, watch } from 'vue'
 interface Props {
   content: string
   isStreaming?: boolean
+  terminated?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isStreaming: false,
+  terminated: false,
 })
 
 const emit = defineEmits<{

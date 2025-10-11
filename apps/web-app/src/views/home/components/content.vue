@@ -81,7 +81,9 @@
       <div class="message-area-container">
         <MessageArea
           :show-file-upload="showFileUpload"
+          :is-loading="isLoading"
           @send-message="handleSendMessage"
+          @stop-message="handleStopMessage"
         />
       </div>
     </template>
@@ -96,7 +98,9 @@
         <div class="message-area">
           <MessageArea
             :show-file-upload="showFileUpload"
+            :is-loading="isLoading"
             @send-message="handleSendMessage"
+            @stop-message="handleStopMessage"
           />
         </div>
       </div>
@@ -141,6 +145,7 @@ const {
   editMessage,
   clearMessages,
   setMessages,
+  stopMessage: stopChatMessage,
 } = useChat()
 
 // 消息加载状态
@@ -372,6 +377,11 @@ const handleSendMessage = async (message: string, files?: File[]) => {
   }))
 
   await sendChatMessage(message, chatFiles)
+}
+
+const handleStopMessage = () => {
+  // 调用 useChat 中的停止方法
+  stopChatMessage()
 }
 
 const formatFileSize = (bytes: number): string => {

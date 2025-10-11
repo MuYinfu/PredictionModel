@@ -9,6 +9,8 @@ export function useChat() {
   const currentStreamingMessage = ref<ChatMessage | null>(null)
   const isConnected = ref(false)
   const error = ref<string | null>(null)
+  const abortController = ref<AbortController | null>(null)
+  const currentUserMessageId = ref<string | null>(null)
 
   // 通用的消息插入函数，按时间戳排序插入
   const insertMessageByTimestamp = (message: ChatMessage) => {
@@ -92,16 +94,16 @@ export function useChat() {
     const chatStore = useChatStore()
 
     // 添加用户消息
-    addUserMessage(content, files)
+    const userMessage = addUserMessage(content, files)
+    currentUserMessageId.value = userMessage.id
+
+    // 创建新的 AbortController
+    abortController.value = new AbortController()
 
     // 开始加载状态
     isLoading.value = true
 
     try {
-      // 添加AI消息
-      addAIMessage()
-      isLoading.value = false
-
       // 使用 sessionSse API 发送消息
       await sessionSse(
         {
@@ -114,17 +116,35 @@ export function useChat() {
           // onMessage 回调 - 处理流式响应
           onMessage: (chunk: string) => {
             console.log('SSE 流式响应:', chunk)
+            // 如果是第一个响应块，先添加AI消息并停止加载状态
+            if (!currentStreamingMessage.value) {
+              addAIMessage()
+              isLoading.value = false // 收到第一个响应时立即隐藏 loading-message
+            }
             updateStreamingMessage(chunk)
           },
           // onComplete 回调 - 完成流式响应
           onComplete: () => {
-            console.log('SSE 流式响应完成')
             completeStreamingMessage()
+            isLoading.value = false
+            abortController.value = null
+            currentUserMessageId.value = null
           },
           // onError 回调 - 处理错误
           onError: (error: Error) => {
             console.error('SSE 发送消息失败:', error)
             isLoading.value = false
+            abortController.value = null
+            currentUserMessageId.value = null
+
+            // 检查是否是用户主动中断
+            if (error.name === 'AbortError') {
+              // 用户主动中断，不显示错误消息
+              if (currentStreamingMessage.value) {
+                completeStreamingMessage()
+              }
+              return
+            }
 
             // 添加错误消息
             if (currentStreamingMessage.value) {
@@ -136,11 +156,15 @@ export function useChat() {
               completeStreamingMessage()
             }
           },
+          // 传递 AbortSignal
+          signal: abortController.value.signal,
         }
       )
     } catch (err) {
       console.error('发送消息失败:', err)
       isLoading.value = false
+      abortController.value = null
+      currentUserMessageId.value = null
 
       // 添加错误消息
       addAIMessage('抱歉，发生了错误，请稍后重试。')
@@ -201,6 +225,36 @@ export function useChat() {
     currentStreamingMessage.value = null
   }
 
+  // 停止当前的流式响应
+  const stopMessage = () => {
+    if (abortController.value) {
+      // 中断请求，AbortError 会在 API 层面被正确处理
+      abortController.value.abort()
+      abortController.value = null
+      isLoading.value = false
+
+      // 判断是否已经收到AI响应内容
+      if (currentStreamingMessage.value) {
+        // 已经开始接收AI响应，标记为终止但保留消息
+        currentStreamingMessage.value.terminated = true
+        currentStreamingMessage.value.streaming = false
+        currentStreamingMessage.value.isStreaming = false
+        currentStreamingMessage.value = null
+      } else if (currentUserMessageId.value) {
+        // 还未收到AI响应，删除用户消息
+        const userMessageIndex = messages.value.findIndex(
+          msg => msg.id === currentUserMessageId.value
+        )
+        if (userMessageIndex !== -1) {
+          messages.value.splice(userMessageIndex, 1)
+        }
+      }
+
+      // 清理当前用户消息ID
+      currentUserMessageId.value = null
+    }
+  }
+
   return {
     messages,
     isLoading,
@@ -211,5 +265,6 @@ export function useChat() {
     editMessage,
     clearMessages,
     setMessages,
+    stopMessage,
   }
 }

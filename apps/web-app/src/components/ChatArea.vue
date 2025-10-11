@@ -118,6 +118,7 @@
               <StreamingMessage
                 :content="message.content"
                 :is-streaming="message.isStreaming"
+                :terminated="message.terminated"
                 @thinking-toggle="handleThinkingToggle"
               />
             </div>
@@ -168,9 +169,6 @@
       <!-- 加载状态 -->
       <div v-if="isLoading" class="loading-message">
         <div class="message-content">
-          <div class="ai-header">
-            <span class="ai-name">DeepSeek</span>
-          </div>
           <div class="loading-dots">
             <span></span>
             <span></span>
@@ -255,6 +253,13 @@ const shouldHideActionsGlobally = () => {
   const lastMessage = props.messages[props.messages.length - 1]
   if (!lastMessage || lastMessage.type !== 'ai') {
     return false
+  }
+
+  // 如果消息已终止，需要检查是否有主要内容
+  if (lastMessage.terminated) {
+    const { hasMainContent } = checkAIThinkingState(lastMessage.content)
+    // 如果没有主要内容，隐藏操作按钮
+    return !hasMainContent
   }
 
   // AI消息正在流式输出
@@ -347,9 +352,23 @@ const extractMainContent = (content: string): string => {
     return content
   }
 
-  // 移除思考过程标签及其内容
-  const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
-  return mainContent
+  // 检查是否有完整的思考标签对
+  const hasThinkStart = content.includes('<think>')
+  const hasThinkEnd = content.includes('</think>')
+
+  if (hasThinkStart && hasThinkEnd) {
+    // 有完整的思考标签对，移除思考过程内容
+    const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
+    return mainContent
+  } else if (hasThinkStart && !hasThinkEnd) {
+    // 只有开始标签，说明思考过程被终止
+    // 简单处理：返回 <think> 标签之前的内容
+    const thinkStartIndex = content.indexOf('<think>')
+    const beforeThinkContent = content.substring(0, thinkStartIndex).trim()
+    return beforeThinkContent
+  }
+
+  return content
 }
 
 // 复制消息

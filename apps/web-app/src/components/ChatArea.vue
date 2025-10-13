@@ -56,7 +56,7 @@
 
             <!-- 正常显示状态 -->
             <div v-if="message.content" class="message-text">
-              <div>{{ message.content }}</div>
+              <MarkdownContent :content="message.content" />
             </div>
             <!-- <div class="message-time">
                 {{ formatTime(message.timestamp) }}
@@ -183,6 +183,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import MarkdownContent from './MarkdownContent.vue'
 
 import { type ChatMessage } from '../types/chat'
 import { ElMessage } from 'element-plus'
@@ -499,6 +500,8 @@ const scrollToBottom = () => {
 // 监听消息变化，自动滚动到底部
 const observer = new MutationObserver(() => {
   // 如果用户正在交互（如展开/收起思考过程），则不自动滚动
+  console.log('isUserInteracting', isUserInteracting.value)
+  console.log('shouldHideActionsGlobally', shouldHideActionsGlobally())
   if (!isUserInteracting.value) {
     scrollToBottom()
   }

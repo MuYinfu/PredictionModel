@@ -138,6 +138,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { uploadFiles } from '@/api/chat'
+import type { ChatFile } from '@/types/chat'
 
 // 文件接口定义
 interface UploadedFile {
@@ -160,7 +161,7 @@ const props = defineProps<{
 
 // Emits
 const emit = defineEmits<{
-  sendMessage: [message: string, files?: File[]]
+  sendMessage: [message: string, files?: ChatFile[]]
   stopMessage: []
 }>()
 
@@ -210,7 +211,6 @@ const handleFileUpload = async (event: Event) => {
         original_name: file.name,
         file_size: file.size,
         content_type: file.type,
-        error: false,
         originalFile: file,
       }
       uploadedFiles.value.push(newFile)
@@ -284,13 +284,27 @@ const sendMessage = () => {
   const messageContent = inputContent.value.trim()
   const attachedFiles = uploadedFiles.value.filter(file => !file.error_message)
 
+  // 将本地文件结构映射为 ChatFile，仅保留上传成功的文件
+  const chatFiles: ChatFile[] = attachedFiles
+    .filter(f => !!f.save_path && !!f.saved_name)
+    .map(f => ({
+      id: f.id,
+      original_name: f.original_name,
+      saved_name: f.saved_name as string,
+      save_path: f.save_path as string,
+      file_size: f.file_size,
+      content_type: f.content_type,
+      error_message: f.error_message,
+      originalFile: f.originalFile,
+    }))
+
   // 必须有文本内容或文件才能发送
-  if (messageContent || attachedFiles.length > 0) {
+  if (messageContent || chatFiles.length > 0) {
     // 将文件和文本作为一条组合消息发送
     emit(
       'sendMessage',
       messageContent,
-      attachedFiles.length > 0 ? attachedFiles : undefined
+      chatFiles.length > 0 ? chatFiles : undefined
     )
 
     // 清空输入内容和文件列表

@@ -103,7 +103,10 @@ onMounted(async () => {
     const sessionId = route.params.sessionId as string
     const modelId = route.params.modelId as string
 
-    if (sessionId && chatStore.sessions.length > 0) {
+    // 当没有会话ID或会话ID为默认值时，清空当前会话
+    if (!sessionId || sessionId === 'default') {
+      chatStore.setCurrentSession(null)
+    } else if (chatStore.sessions.length > 0) {
       // 检查会话是否存在
       const session = chatStore.sessions.find(
         s => s.id.toString() === sessionId
@@ -112,7 +115,8 @@ onMounted(async () => {
         chatStore.setCurrentSession(session.id)
         console.log('根据路由参数选中会话:', sessionId)
       } else {
-        // 如果会话不存在，跳转到首页
+        // 如果会话不存在，清空当前会话并跳转到首页
+        chatStore.setCurrentSession(null)
         router.push('/home')
         return
       }

@@ -62,8 +62,8 @@
       <div class="title">{{ currentSessionTitle }}</div>
     </div>
 
-    <!-- 有消息时的布局 -->
-    <template v-if="messages.length > 0">
+    <!-- 有消息或正在加载会话历史时的布局 -->
+    <template v-if="messages.length > 0 || isLoadingMessages">
       <!-- 聊天消息容器 - 从上到下布局 -->
       <div class="chat-area-container">
         <ChatArea
@@ -89,7 +89,7 @@
       </div>
     </template>
 
-    <!-- 无消息时的居中布局 -->
+    <!-- 无消息且不在加载时的居中布局 -->
     <template v-else>
       <div class="no-messages">
         <div class="logo-info">
@@ -154,6 +154,8 @@ const {
 const isLoadingMessages = ref(false)
 const hasMoreMessages = ref(true)
 const currentCursor = ref(0) // 游标分页的当前位置
+const suppressInitialFetch = ref(false)
+const lastRequestedSessionId = ref<number | null>(null)
 
 // 将API返回的SessionMessage转换为ChatMessage格式
 const convertSessionMessageToChatMessage = (
@@ -170,6 +172,19 @@ const convertSessionMessageToChatMessage = (
       timestamp: new Date(sessionMessage.created_at * 1000), // 转换为毫秒
       streaming: false,
       isStreaming: false,
+      // 将后端 file 字段映射为前端 ChatFile 结构
+      files: Array.isArray(sessionMessage.file)
+        ? sessionMessage.file.map(f => ({
+            id: `${sessionMessage.id}_${Math.random()
+              .toString(36)
+              .slice(2, 8)}`,
+            original_name: f.name,
+            saved_name: f.name,
+            save_path: f.path,
+            file_size: f.size,
+            content_type: f.content_type,
+          }))
+        : undefined,
     })
   }
 
@@ -193,12 +208,19 @@ const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
 
   try {
     isLoadingMessages.value = true
+    // 标记当前请求的会话ID，用于响应校验
+    lastRequestedSessionId.value = sessionId
 
     const response = await sessionInfo({
       session_id: sessionId,
       id: cursor,
       num: num,
     })
+
+    // 如果在请求期间切换了会话，放弃应用旧会话的响应
+    if (lastRequestedSessionId.value !== sessionId) {
+      return
+    }
 
     if (response.sessions && response.sessions.length > 0) {
       // 转换消息格式
@@ -213,8 +235,21 @@ const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
       newMessages.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime())
 
       if (cursor === 0) {
-        // 首次加载，替换所有消息
-        setMessages(newMessages)
+        // 首次加载：若本地已有消息，合并去重；否则直接设置
+        const currentMessages = messages.value
+        if (currentMessages.length === 0) {
+          setMessages(newMessages)
+        } else {
+          const allMessages = [...newMessages, ...currentMessages]
+          allMessages.sort(
+            (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+          )
+          const uniqueMessages = allMessages.filter(
+            (message, index, array) =>
+              array.findIndex(m => m.id === message.id) === index
+          )
+          setMessages(uniqueMessages)
+        }
       } else {
         // 加载更多，智能合并历史消息
         const currentMessages = messages.value
@@ -246,8 +281,11 @@ const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
       // 没有更多消息
       hasMoreMessages.value = false
       if (cursor === 0) {
-        // 首次加载但没有消息，清空消息列表
-        clearMessages()
+        // 首次加载但没有历史消息时，若本地正在发送或已有本地消息，则不清空
+        const hasLocalMessages = messages.value.length > 0
+        if (!isLoading.value && !isStreaming.value && !hasLocalMessages) {
+          clearMessages()
+        }
       }
     }
   } catch (error) {
@@ -266,11 +304,19 @@ watch(
   () => route.params.sessionId,
   newSessionId => {
     if (newSessionId && newSessionId !== 'default') {
-      const sessionId = parseInt(newSessionId as string, 10)
-      if (!isNaN(sessionId)) {
-        // 重置状态
+      if (suppressInitialFetch.value) {
+        suppressInitialFetch.value = false
         currentCursor.value = 0
         hasMoreMessages.value = true
+        return
+      }
+      const sessionId = parseInt(newSessionId as string, 10)
+      if (!isNaN(sessionId)) {
+        // 切换会话时中断可能的流式响应，并清空当前消息，避免缓存混入
+        stopChatMessage()
+        currentCursor.value = 0
+        hasMoreMessages.value = true
+        clearMessages()
         // 加载会话消息
         loadSessionMessages(sessionId)
       }
@@ -297,7 +343,8 @@ const handleToggle = () => {
 
 const handleNewChat = () => {
   console.log('开启新对话')
-  // 使用router跳转到home页面
+  // 先清空当前会话，再跳转到home页面
+  chatStore.setCurrentSession(null)
   router.push('/home')
 }
 
@@ -355,9 +402,11 @@ const closeDropdown = (event: Event) => {
 }
 
 const handleSendMessage = async (message: string, files?: ChatFile[]) => {
+  console.log(chatStore)
   // 检查是否有选中的会话，如果没有选中会话则先创建新会话
   if (!chatStore.currentSessionId) {
     try {
+      suppressInitialFetch.value = true
       const newSession = await chatStore.createSession()
       console.log('没有选中会话，已自动创建新会话')
       // 跳转到新会话的路由，包含模型ID

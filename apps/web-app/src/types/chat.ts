@@ -69,6 +69,13 @@ export interface SessionMessage {
   return: string
   created_at: number
   ex: string
+  // 后端新增：本次会话发送的文件，用于回显
+  file?: {
+    name: string
+    path: string
+    content_type: string
+    size: number
+  }[]
 }
 
 // 会话详情响应

@@ -114,7 +114,14 @@ export function useChat() {
           message: content,
           model_id: chatStore.selectedModel?.id,
           session_id: chatStore.currentSession?.id as number,
-          file: files ? files.map(f => f.save_path) : [],
+          file: files
+            ? files.map(f => ({
+                name: f.original_name || f.saved_name,
+                path: f.save_path,
+                content_type: f.content_type,
+                size: f.file_size,
+              }))
+            : undefined,
         },
         {
           // onMessage 回调 - 处理流式响应
@@ -127,6 +134,26 @@ export function useChat() {
               // isStreaming 保持 true，继续显示终止按钮
             }
             updateStreamingMessage(chunk)
+          },
+          // onInfo 回调 - 处理附件回显（来自后端 sseinfo）
+          onInfo: info => {
+            if (info?.file && currentUserMessageId.value) {
+              const msg = messages.value.find(
+                m => m.id === currentUserMessageId.value
+              )
+              if (msg) {
+                // 将后端文件结构映射为 ChatFile
+                const mapped: ChatFile[] = info.file.map(f => ({
+                  id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+                  original_name: f.name,
+                  saved_name: f.name,
+                  save_path: f.path,
+                  file_size: f.size,
+                  content_type: f.content_type,
+                }))
+                msg.files = mapped
+              }
+            }
           },
           // onComplete 回调 - 完成流式响应
           onComplete: () => {

@@ -6,6 +6,8 @@ import 'element-plus/dist/index.css'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 // 导入重置CSS样式
 import '@ai/reset-css/reset.css'
+// 代码高亮主题样式（可根据喜好更换主题）
+import 'highlight.js/styles/github-dark.css'
 import App from './App.vue'
 
 const app = createApp(App)

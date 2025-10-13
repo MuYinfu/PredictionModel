@@ -36,6 +36,10 @@ export const sessionInfo = (
 
 export interface SessionSseOptions {
   onMessage?: (content: string) => void
+  // 新增：用于接收后端 sseinfo 信息（包括文件回显）
+  onInfo?: (info: {
+    file?: { name: string; path: string; content_type: string; size: number }[]
+  }) => void
   onComplete?: () => void
   onError?: (error: Error) => void
   signal?: AbortSignal
@@ -50,11 +54,12 @@ export async function sessionSse(
     message: string
     model_id?: number
     session_id: number
-    file: string[]
+
+    file?: { name: string; path: string; content_type: string; size: number }[]
   },
   options: SessionSseOptions = {}
 ): Promise<void> {
-  const { onMessage, onComplete, onError, signal } = options
+  const { onMessage, onInfo, onComplete, onError, signal } = options
 
   try {
     // 获取基础配置和 token（复用 HTTP 封装的逻辑）
@@ -112,6 +117,10 @@ export async function sessionSse(
             const data = JSON.parse(line.slice(6))
             if (data.content) {
               onMessage?.(data.content)
+            }
+            // 解析 sseinfo 并透传文件回显信息
+            if (data.sseinfo && Array.isArray(data.sseinfo.file)) {
+              onInfo?.({ file: data.sseinfo.file })
             }
           } catch {
             console.warn('Failed to parse SSE data:', line)

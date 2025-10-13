@@ -30,10 +30,12 @@
             v-if="!isThinkingComplete && isStreaming"
             class="streaming-thinking"
           >
-            <span v-html="formatThinkingContent(thinkingContent)"></span>
+            <MarkdownContent :content="thinkingContent" />
             <span class="cursor">|</span>
           </div>
-          <div v-else v-html="formatThinkingContent(thinkingContent)"></div>
+          <div v-else>
+            <MarkdownContent :content="thinkingContent" />
+          </div>
         </div>
       </div>
     </div>
@@ -41,20 +43,19 @@
     <!-- 主要内容 -->
     <div class="main-content">
       <div v-if="isStreaming && mainContent" class="streaming-content">
-        <span v-html="formattedContent"></span>
+        <MarkdownContent :content="mainContent" />
         <span class="cursor">|</span>
       </div>
-      <div
-        v-else-if="mainContent"
-        class="final-content"
-        v-html="formattedContent"
-      ></div>
+      <div v-else-if="mainContent" class="final-content">
+        <MarkdownContent :content="mainContent" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import MarkdownContent from './MarkdownContent.vue'
 
 interface Props {
   content: string
@@ -129,71 +130,6 @@ const isThinkingStarted = computed(() => parsedContent.value.isThinkingStarted)
 const isThinkingComplete = computed(
   () => parsedContent.value.isThinkingComplete
 )
-
-// 实时格式化内容
-const formattedContent = computed(() => {
-  return formatContent(mainContent.value)
-})
-
-// 格式化思考内容
-const formatThinkingContent = (content: string) => {
-  return formatContent(content)
-}
-
-// 格式化函数 - 支持流式渲染
-const formatContent = (content: string) => {
-  if (!content) return ''
-
-  let formatted = content
-
-  // 处理代码块（三个反引号）
-  formatted = formatted.replace(
-    /```(\w+)?\n([\s\S]*?)```/g,
-    (_match, lang, code) => {
-      const language = lang || 'text'
-      return `<pre class="code-block"><code class="language-${language}">${escapeHtml(
-        code.trim()
-      )}</code></pre>`
-    }
-  )
-
-  // 处理行内代码
-  formatted = formatted.replace(
-    /`([^`]+)`/g,
-    '<code class="inline-code">$1</code>'
-  )
-
-  // 处理粗体
-  formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-
-  // 处理斜体
-  formatted = formatted.replace(/\*(.*?)\*/g, '<em>$1</em>')
-
-  // 处理标题
-  formatted = formatted.replace(/^### (.*$)/gm, '<h3>$1</h3>')
-  formatted = formatted.replace(/^## (.*$)/gm, '<h2>$1</h2>')
-  formatted = formatted.replace(/^# (.*$)/gm, '<h1>$1</h1>')
-
-  // 处理列表
-  formatted = formatted.replace(/^\* (.*$)/gm, '<li>$1</li>')
-  formatted = formatted.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
-
-  // 处理数字列表
-  formatted = formatted.replace(/^\d+\. (.*$)/gm, '<li>$1</li>')
-  formatted = formatted.replace(/(<li>.*<\/li>)/s, '<ol>$1</ol>')
-
-  // 处理换行
-  formatted = formatted.replace(/\n/g, '<br>')
-
-  return formatted
-}
-
-// HTML 转义函数
-const escapeHtml = (text: string) => {
-  const div = document.createElement('div')
-  div.textContent = text
-  return div.innerHTML
-}
 
 // 切换思考过程显示
 const toggleThinking = () => {
@@ -315,12 +251,27 @@ watch(
 
   .main-content {
     .streaming-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       .cursor {
         display: inline-block;
         animation: blink 1s infinite;
         color: #6366f1;
         font-weight: bold;
       }
+    }
+    .toolbar {
+      margin-top: 8px;
+    }
+    .copy-md {
+      padding: 4px 8px;
+      font-size: 12px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      background: #1e1e1e;
+      color: #ddd;
+      cursor: pointer;
     }
   }
 }

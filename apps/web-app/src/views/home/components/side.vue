@@ -32,10 +32,10 @@
           </div>
 
           <!-- 错误状态 -->
-          <div v-else-if="chatStore.error" class="error">
+          <!-- <div v-else-if="chatStore.error" class="error">
             <div class="error-text">{{ chatStore.error }}</div>
             <button class="retry-btn" @click="loadSessions">重试</button>
-          </div>
+          </div> -->
 
           <!-- 会话列表 -->
           <div v-else-if="chatStore.sessions.length > 0">
@@ -171,7 +171,8 @@ const handleToggle = () => {
 // 处理新会话
 const handleNewChat = () => {
   console.log('开启新对话')
-  // 使用router跳转到home页面
+  // 先清空当前会话，再跳转到home页面
+  chatStore.setCurrentSession(null)
   router.push('/home')
 }
 

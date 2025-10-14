@@ -182,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import MarkdownContent from './MarkdownContent.vue'
 
 import { type ChatMessage } from '../types/chat'
@@ -217,6 +217,12 @@ const editingContent = ref('')
 
 // 滚动控制状态
 const isUserInteracting = ref(false)
+// 抑制因“向上加载更多”导致的自动滚动
+const suppressAutoScrollByLoadMore = ref(false)
+// 首次加载出现消息时的短暂自动滚动窗口
+const initialLoadAutoScroll = ref(false)
+const initialLoadTimer = ref<number | null>(null)
+const previousMessagesLength = ref(0)
 
 // 延迟显示状态
 const delayedShowActions = ref(new Map<string, boolean>())
@@ -497,12 +503,35 @@ const scrollToBottom = () => {
   })
 }
 
-// 监听消息变化，自动滚动到底部
+// 判断是否允许自动下滚
+const shouldAutoScrollDown = (): boolean => {
+  if (isUserInteracting.value) {
+    return false
+  }
+  if (suppressAutoScrollByLoadMore.value) {
+    return false
+  }
+
+  const lastMessage = props.messages[props.messages.length - 1]
+  // 流式回答或正在发送时允许自动下滚
+  if (props.isLoading) {
+    return true
+  }
+  if (lastMessage && (lastMessage.isStreaming || lastMessage.streaming)) {
+    return true
+  }
+
+  // 首次加载消息出现时允许一次性下滚
+  if (initialLoadAutoScroll.value) {
+    return true
+  }
+
+  return false
+}
+
+// 监听DOM变更（包括流式内容追加），在允许条件下自动滚动到底部
 const observer = new MutationObserver(() => {
-  // 如果用户正在交互（如展开/收起思考过程），则不自动滚动
-  console.log('isUserInteracting', isUserInteracting.value)
-  console.log('shouldHideActionsGlobally', shouldHideActionsGlobally())
-  if (!isUserInteracting.value) {
+  if (shouldAutoScrollDown()) {
     scrollToBottom()
   }
 })
@@ -516,6 +545,11 @@ const handleScroll = () => {
   // 当滚动到顶部附近时（距离顶部小于100px），触发加载更多
   if (scrollTop < 100) {
     emit('loadMore')
+    // 触发向上加载更多时，短暂抑制自动下滚，避免错误滚动到底部
+    suppressAutoScrollByLoadMore.value = true
+    setTimeout(() => {
+      suppressAutoScrollByLoadMore.value = false
+    }, 500)
   }
 }
 
@@ -546,6 +580,26 @@ onUnmounted(() => {
 defineExpose({
   scrollToBottom,
 })
+
+// 监听消息数量变化，用于识别首次从无到有的加载
+watch(
+  () => props.messages.length,
+  (newLen, oldLen) => {
+    previousMessagesLength.value = oldLen
+
+    // 从 0 -> >0 视为首次加载最近历史，开启短暂自动滚动窗口
+    if (oldLen === 0 && newLen > 0) {
+      initialLoadAutoScroll.value = true
+      if (initialLoadTimer.value) {
+        window.clearTimeout(initialLoadTimer.value)
+      }
+      initialLoadTimer.value = window.setTimeout(() => {
+        initialLoadAutoScroll.value = false
+        initialLoadTimer.value = null
+      }, 800)
+    }
+  }
+)
 </script>
 
 <style lang="scss" scoped>

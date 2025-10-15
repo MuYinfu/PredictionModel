@@ -34,6 +34,8 @@ export function useAutoScrollDown(
   const initialTimer = ref<number | null>(null)
   const previousLen = ref(0)
   let observer: MutationObserver | null = null
+  let resizeObserver: ResizeObserver | null = null
+  let settleTimer: number | null = null
 
   const getEl = (): HTMLElement | null => {
     return scrollContainerRef.value || contentContainerRef.value || null
@@ -45,13 +47,24 @@ export function useAutoScrollDown(
   const scrollToBottom = () => {
     programmaticScroll.value = true
     nextTick(() => {
-      const el = getEl()
-      if (el) {
-        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-      }
-      setTimeout(() => {
-        programmaticScroll.value = false
-      }, 200)
+      // 使用双 RAF，等待布局与图片等资源造成的尺寸变化稳定
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const el = getEl()
+          if (el) {
+            // 读取最新的 scrollHeight 后再滚动
+            el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+          }
+          if (settleTimer) {
+            window.clearTimeout(settleTimer)
+          }
+          // 稍后解除程序化标记，避免与上拉加载互相影响
+          settleTimer = window.setTimeout(() => {
+            programmaticScroll.value = false
+            settleTimer = null
+          }, 300)
+        })
+      })
     })
   }
 
@@ -106,6 +119,14 @@ export function useAutoScrollDown(
       subtree: true,
       characterData: true,
     })
+
+    // 监听容器尺寸变化（如图片加载、代码高亮渲染导致高度变化）
+    resizeObserver = new ResizeObserver(() => {
+      if (shouldAutoScrollDown()) {
+        scrollToBottom()
+      }
+    })
+    resizeObserver.observe(el)
   }
 
   /**
@@ -116,9 +137,17 @@ export function useAutoScrollDown(
       observer.disconnect()
       observer = null
     }
+    if (resizeObserver) {
+      resizeObserver.disconnect()
+      resizeObserver = null
+    }
     if (initialTimer.value) {
       window.clearTimeout(initialTimer.value)
       initialTimer.value = null
+    }
+    if (settleTimer) {
+      window.clearTimeout(settleTimer)
+      settleTimer = null
     }
   }
 

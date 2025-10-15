@@ -76,6 +76,7 @@ export interface SessionMessage {
     content_type: string
     size: number
   }[]
+  finished: number // 0为异常结束(中止), 1为正常结束
 }
 
 // 会话详情响应

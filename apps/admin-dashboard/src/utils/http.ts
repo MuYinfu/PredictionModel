@@ -53,8 +53,8 @@ const http: ReturnType<typeof createRequest> = createRequest({
   ): T | undefined => {
     // 可以在这里添加全局的响应处理逻辑
     // 例如：记录日志、统计等
-    console.log('请求成功:', response.config)
-    console.log('响应数据:', response)
+    // console.log('请求成功:', response.config)
+    // console.log('响应数据:', response)
 
     // 处理blob类型响应（文件下载）
     if (response.status === 200 && response.config.responseType === 'blob') {

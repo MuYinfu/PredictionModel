@@ -268,6 +268,9 @@ const removeFile = (fileId: string) => {
 }
 
 const handleKeyDown = (event: KeyboardEvent) => {
+  if (props.isStreaming) {
+    return
+  }
   // 按回车键发送消息（不按Shift键）
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault() // 阻止默认的换行行为

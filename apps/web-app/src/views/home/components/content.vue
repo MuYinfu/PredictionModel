@@ -69,7 +69,7 @@
         <ChatArea
           :messages="messages"
           :is-loading="isLoading"
-          :is-loading-more="isLoadingMessages"
+          :is-loading-more="isLoadingMore"
           :has-more="hasMoreMessages"
           @regenerate="regenerateMessage"
           @edit-message="editMessage"
@@ -151,7 +151,8 @@ const {
 } = useChat()
 
 // 消息加载状态
-const isLoadingMessages = ref(false)
+const isLoadingMessages = ref(false) // 首次或通用加载状态
+const isLoadingMore = ref(false) // 仅用于“加载更多”的状态
 const hasMoreMessages = ref(true)
 const currentCursor = ref(0) // 游标分页的当前位置
 const suppressInitialFetch = ref(false)
@@ -197,13 +198,16 @@ const convertSessionMessageToChatMessage = (
       timestamp: new Date(sessionMessage.created_at * 1000), // 转换为毫秒
       streaming: false,
       isStreaming: false,
+      // 根据后端会话消息的 finished 字段标记是否被终止
+      // 0 为异常结束(中止)，1 为正常结束
+      terminated: sessionMessage.finished === 0,
     })
   }
   return messages
 }
 
 // 加载会话消息
-const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
+const loadSessionMessages = async (sessionId: number, cursor = 0, num = 15) => {
   if (isLoadingMessages.value) return
 
   try {
@@ -271,12 +275,27 @@ const loadSessionMessages = async (sessionId: number, cursor = 0, num = 5) => {
 
       // 更新游标位置（使用最早消息的ID作为下一次查询的游标）
       if (response.sessions.length > 0) {
-        const earliestMessage = response.sessions[response.sessions.length - 1]
-        currentCursor.value = earliestMessage.id
+        const earliestById = response.sessions.reduce(
+          (min, s) => (s.id < min.id ? s : min),
+          response.sessions[0]
+        )
+        const prevCursor = currentCursor.value
+        currentCursor.value = earliestById.id
+        console.log('load more cursor updated', {
+          prevCursor,
+          newCursor: currentCursor.value,
+          earliestId: earliestById.id,
+          count: response.sessions.length,
+        })
       }
 
       // 检查是否还有更多消息
       hasMoreMessages.value = response.sessions.length === num
+      console.log('loadSessionMessages result', {
+        request: { cursor, num },
+        returned: response.sessions.length,
+        hasMore: hasMoreMessages.value,
+      })
     } else {
       // 没有更多消息
       hasMoreMessages.value = false
@@ -329,10 +348,31 @@ watch(
 )
 
 // 处理加载更多消息
-const handleLoadMore = () => {
+const handleLoadMore = async () => {
   const sessionId = parseInt(route.params.sessionId as string, 10)
-  if (!isNaN(sessionId) && hasMoreMessages.value && !isLoadingMessages.value) {
-    loadSessionMessages(sessionId, currentCursor.value, 5)
+  if (
+    !isNaN(sessionId) &&
+    hasMoreMessages.value &&
+    !isLoadingMessages.value &&
+    !isLoadingMore.value
+  ) {
+    console.log('handleLoadMore', {
+      sessionId,
+      cursor: currentCursor.value,
+      hasMore: hasMoreMessages.value,
+      isLoadingMessages: isLoadingMessages.value,
+      isLoadingMore: isLoadingMore.value,
+    })
+    isLoadingMore.value = true
+    try {
+      await loadSessionMessages(sessionId, currentCursor.value, 15)
+      console.log('handleLoadMore done', {
+        cursor: currentCursor.value,
+        hasMore: hasMoreMessages.value,
+      })
+    } finally {
+      isLoadingMore.value = false
+    }
   }
 }
 
@@ -444,9 +484,11 @@ onUnmounted(() => {
 
 .chat-area-container {
   flex: 1;
-  overflow: hidden;
   padding-bottom: 200px; // 为底部固定的MessageArea留出空间
   min-height: 0; // 允许flex子项收缩
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
 }
 
 .top {

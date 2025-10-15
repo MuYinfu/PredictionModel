@@ -159,7 +159,7 @@
         <el-form-item label="角色" prop="role">
           <el-radio-group v-model="createForm.role">
             <el-radio :value="1">管理员</el-radio>
-            <el-radio :value="0">普通用户</el-radio>
+            <el-radio :value="2">普通用户</el-radio>
           </el-radio-group>
         </el-form-item>
 
@@ -203,7 +203,7 @@
         <el-form-item label="角色">
           <el-radio-group v-model="editForm.role">
             <el-radio :value="1">管理员</el-radio>
-            <el-radio :value="0">普通用户</el-radio>
+            <el-radio :value="2">普通用户</el-radio>
           </el-radio-group>
         </el-form-item>
 

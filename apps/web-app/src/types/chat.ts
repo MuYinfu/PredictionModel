@@ -60,6 +60,11 @@ export interface ModelListResponse {
   models: Model[]
 }
 
+// 向上加载后的滚动模式
+// reveal: 展示新加载的顶部内容（向上滚动新增高度）
+// anchor: 保持原视口位置不变（向下补偿新增高度）
+export type LoadMoreMode = 'reveal' | 'anchor'
+
 // 会话消息详情
 export interface SessionMessage {
   id: number

@@ -6,6 +6,7 @@ import type {
   SessionListResponse,
   Model,
   ModelListResponse,
+  LoadMoreMode,
 } from '@/types/chat'
 import { ElMessage } from 'element-plus'
 
@@ -21,6 +22,10 @@ export const useChatStore = defineStore('chat', () => {
   const modelsLoading = ref(false)
   const modelsError = ref<string | null>(null)
   const selectedModel = ref<Model | null>(null)
+  // 加载更多滚动模式（AB测试）
+  const loadMoreMode = ref<LoadMoreMode>(
+    (localStorage.getItem('load_more_mode') as LoadMoreMode) || 'reveal'
+  )
 
   // 计算属性
   const currentSession = computed(() => {
@@ -198,6 +203,7 @@ export const useChatStore = defineStore('chat', () => {
     modelsLoading,
     modelsError,
     selectedModel,
+    loadMoreMode,
 
     // 计算属性
     currentSession,

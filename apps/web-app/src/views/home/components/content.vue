@@ -62,15 +62,22 @@
       <div class="title">{{ currentSessionTitle }}</div>
     </div>
 
-    <!-- 有消息或正在加载会话历史时的布局 -->
-    <template v-if="messages.length > 0 || isLoadingMessages">
+    <!-- 有消息或（增量模式）正在加载会话历史时的布局；eager 模式需等全部加载完成再展示 -->
+    <template
+      v-if="
+        isEagerMode
+          ? messages.length > 0
+          : messages.length > 0 || isLoadingMessages
+      "
+    >
       <!-- 聊天消息容器 - 从上到下布局 -->
       <div class="chat-area-container">
         <ChatArea
           :messages="messages"
           :is-loading="isLoading"
           :is-loading-more="isLoadingMore"
-          :has-more="hasMoreMessages"
+          :has-more="isEagerMode ? false : hasMoreMessages"
+          :load-more-mode="'reveal'"
           @regenerate="regenerateMessage"
           @edit-message="editMessage"
           @load-more="handleLoadMore"
@@ -116,6 +123,8 @@ import ChatArea from '../../../components/ChatArea.vue'
 import { useChat } from '../../../composables/useChat'
 import { useChatStore } from '@/stores/chat'
 import { sessionInfo } from '@/api/chat'
+import { CHAT_LOAD_MODE, EAGER_PAGE_SIZE } from '@/constants/chat'
+import { loadAllSessionHistory } from '@/composables/useSessionLoader'
 import type { Model, SessionMessage, ChatMessage, ChatFile } from '@/types/chat'
 
 const chatStore = useChatStore()
@@ -136,6 +145,9 @@ const emit = defineEmits<{
 }>()
 
 const showFileUpload = ref(true)
+
+// 常量开关：是否为“先加载全部再展示”的模式
+const isEagerMode = computed(() => CHAT_LOAD_MODE === 'eager')
 
 // 使用聊天功能
 const {
@@ -326,7 +338,7 @@ watch(
       if (suppressInitialFetch.value) {
         suppressInitialFetch.value = false
         currentCursor.value = 0
-        hasMoreMessages.value = true
+        hasMoreMessages.value = !isEagerMode.value
         return
       }
       const sessionId = parseInt(newSessionId as string, 10)
@@ -334,10 +346,48 @@ watch(
         // 切换会话时中断可能的流式响应，并清空当前消息，避免缓存混入
         stopChatMessage()
         currentCursor.value = 0
-        hasMoreMessages.value = true
+        hasMoreMessages.value = !isEagerMode.value
         clearMessages()
-        // 加载会话消息
-        loadSessionMessages(sessionId)
+        // 根据模式加载：eager 先抓取全部历史后再展示；incremental 维持原逻辑
+        if (isEagerMode.value) {
+          isLoadingMessages.value = true
+          ;(async () => {
+            try {
+              const allSessions = await loadAllSessionHistory(
+                sessionId,
+                EAGER_PAGE_SIZE
+              )
+              const newMessages: ChatMessage[] = []
+              allSessions.forEach(sessionMessage => {
+                const convertedMessages =
+                  convertSessionMessageToChatMessage(sessionMessage)
+                newMessages.push(...convertedMessages)
+              })
+              // 按时间升序
+              newMessages.sort(
+                (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+              )
+              setMessages(newMessages)
+              // 全部加载完成后，不再有更多
+              hasMoreMessages.value = false
+              // 设置游标为最早id（以防后续需要）
+              if (allSessions.length > 0) {
+                const earliestById = allSessions.reduce(
+                  (min, s) => (s.id < min.id ? s : min),
+                  allSessions[0]
+                )
+                currentCursor.value = earliestById.id
+              }
+            } catch (err) {
+              console.error('eager 加载历史失败:', err)
+            } finally {
+              isLoadingMessages.value = false
+            }
+          })()
+        } else {
+          // 增量模式：按页加载
+          loadSessionMessages(sessionId)
+        }
       }
     } else {
       // 没有会话ID或为默认值，清空消息
@@ -349,6 +399,7 @@ watch(
 
 // 处理加载更多消息
 const handleLoadMore = async () => {
+  if (isEagerMode.value) return // eager 模式不需要向上加载更多
   const sessionId = parseInt(route.params.sessionId as string, 10)
   if (
     !isNaN(sessionId) &&
@@ -671,6 +722,7 @@ onUnmounted(() => {
       display: none;
     }
   }
+  /* 常量开关替代旧的UI切换，这里移除相关样式 */
 }
 
 .no-messages {

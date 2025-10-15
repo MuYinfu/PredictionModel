@@ -190,23 +190,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, toRef } from 'vue'
+import type { LoadMoreMode } from '@/types/chat'
+import { useUpwardLoadMore } from '@/composables/useUpwardLoadMore'
+import { useAutoScrollDown } from '@/composables/useAutoScrollDown'
+import { useMessageActions } from '@/composables/useMessageActions'
 import MarkdownContent from './MarkdownContent.vue'
 
 import { type ChatMessage } from '../types/chat'
-import { ElMessage } from 'element-plus'
 
 interface Props {
   messages: ChatMessage[]
   isLoading?: boolean
   isLoadingMore?: boolean
   hasMore?: boolean
+  loadMoreMode?: LoadMoreMode
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
   isLoadingMore: false,
   hasMore: true,
+  loadMoreMode: 'reveal' as LoadMoreMode,
 })
 
 const emit = defineEmits<{
@@ -217,49 +222,62 @@ const emit = defineEmits<{
 
 const messagesContainer = ref<HTMLElement>()
 // 外层滚动容器（.chat-area-container），用于扩大滚动触发区域
-const scrollEl = ref<HTMLElement>()
+const scrollEl = ref<HTMLElement | null>(null)
 const editTextarea = ref<HTMLTextAreaElement>()
 
-// 编辑相关状态
-// const hoveredMessageId = ref<string | null>(null)
-const editingMessageId = ref<string | null>(null)
-const editingContent = ref('')
+// 编辑与复制等交互由组合式函数提供
+const {
+  editingMessageId,
+  editingContent,
+  copyMessage,
+  cancelEdit,
+  saveEdit,
+  handleEditKeydown,
+  shouldShowActions,
+} = useMessageActions({
+  messages: toRef(props, 'messages'),
+  editTextareaRef: editTextarea,
+  isLoading: toRef(props, 'isLoading'),
+  onEditMessage: (messageId: string, newContent: string) =>
+    emit('editMessage', messageId, newContent),
+  onRegenerate: (message: ChatMessage) => emit('regenerate', message),
+})
 
-// 滚动控制状态
-const isUserInteracting = ref(false)
-// 抑制因“向上加载更多”导致的自动滚动
+// 抑制“向上加载更多”的自动下滚（供两个组合式函数共享）
 const suppressAutoScrollByLoadMore = ref(false)
-// 首次加载出现消息时的短暂自动滚动窗口
-const initialLoadAutoScroll = ref(false)
-const initialLoadTimer = ref<number | null>(null)
-const previousMessagesLength = ref(0)
-// 程序触发的滚动（避免误触发加载更多）
-const isProgrammaticScroll = ref(false)
-// 记录上一次滚动位置，用于判断滚动方向
-const lastScrollTop = ref(0)
-// 顶部阈值，避免重复触发
-const NEAR_TOP_PX = 100
-// 加载更多触发锁，防止连续触发
-const loadMoreLock = ref(false)
-// 记录是否处于顶部阈值区域（仅用于辅助判断和统计）
-const wasNearTop = ref(false)
-// 触摸起点，用于移动端在顶部的上拉触发
-const touchStartY = ref<number | null>(null)
-// 手势状态：允许在顶部无需离开即可再次触发，但必须是新手势
-const WHEEL_END_MS = 250
-// 加载更多完成后的顶部手势冷却，避免同一次上滑连续触发
-const TOP_GESTURE_COOLDOWN_MS = 800
-const topGestureCooldownUntil = ref<number | null>(null)
-const wheelGestureActive = ref(false)
-const wheelGestureTriggered = ref(false)
-const wheelEndTimer = ref<number | null>(null)
-const touchGestureActive = ref(false)
-const touchGestureTriggered = ref(false)
-// 加载更多前记录内容高度，用于结束后按新增高度平滑上滚
-const preLoadScrollHeight = ref<number | null>(null)
 
-// 延迟显示状态
-const delayedShowActions = ref(new Map<string, boolean>())
+// 自动下滚与初始窗口期由组合式函数管理
+const {
+  attach: attachAutoScroll,
+  detach: detachAutoScroll,
+  scrollToBottom,
+  scrollToTop,
+  programmaticScroll,
+  initialAutoScrollRef,
+  suspendAutoScroll,
+} = useAutoScrollDown(scrollEl, messagesContainer, {
+  messages: toRef(props, 'messages'),
+  isLoading: toRef(props, 'isLoading'),
+  suppressAutoScrollByLoadMore,
+  initialWindowMs: 800,
+})
+// 上拉手势与近顶部检测由组合式函数管理
+const { attach: attachUpward, detach: detachUpward } = useUpwardLoadMore(
+  scrollEl,
+  {
+    hasMore: toRef(props, 'hasMore'),
+    isLoading: toRef(props, 'isLoading'),
+    isLoadingMore: toRef(props, 'isLoadingMore'),
+    loadMoreMode: toRef(props, 'loadMoreMode'),
+    onLoadMore: () => emit('loadMore'),
+    programmaticScroll,
+    suppressAutoScrollByLoadMore,
+    ignoreDuringInitialAutoScroll: initialAutoScrollRef,
+    nearTopPx: 100,
+    wheelEndMs: 250,
+    topGestureCooldownMs: 800,
+  }
+)
 
 // 格式化文件大小
 const formatFileSize = (bytes: number): string => {
@@ -270,624 +288,37 @@ const formatFileSize = (bytes: number): string => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
-// 检测消息是否应该显示操作按钮
-// 常量定义
-const ACTIONS_DELAY_MS = 500
-
-// 辅助函数：检查AI思考状态
-const checkAIThinkingState = (content: string) => {
-  const hasThinkStart = content.includes('<think>')
-  const hasThinkEnd = content.includes('</think>')
-
-  // AI正在思考中
-  if (hasThinkStart && !hasThinkEnd) {
-    return { isThinking: true, hasMainContent: false }
-  }
-
-  // AI思考完成，检查是否有主要内容
-  if (hasThinkStart && hasThinkEnd) {
-    const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
-    return { isThinking: false, hasMainContent: !!mainContent }
-  }
-
-  return { isThinking: false, hasMainContent: true }
-}
-
-// 辅助函数：检查全局状态是否应该隐藏操作按钮
-const shouldHideActionsGlobally = () => {
-  // 正在加载时隐藏所有操作按钮
-  if (props.isLoading) {
-    return true
-  }
-
-  // 检查最后一条AI消息的状态
-  const lastMessage = props.messages[props.messages.length - 1]
-  if (!lastMessage || lastMessage.type !== 'ai') {
-    return false
-  }
-
-  // 如果消息已终止，需要检查是否有主要内容
-  if (lastMessage.terminated) {
-    const { hasMainContent } = checkAIThinkingState(lastMessage.content)
-    // 如果没有主要内容，隐藏操作按钮
-    return !hasMainContent
-  }
-
-  // AI消息正在流式输出
-  if (lastMessage.isStreaming || lastMessage.streaming) {
-    return true
-  }
-
-  // 检查AI思考状态
-  const { isThinking, hasMainContent } = checkAIThinkingState(
-    lastMessage.content
-  )
-
-  // AI正在思考或思考完成但无主要内容时隐藏
-  return isThinking || !hasMainContent
-}
-
-// 辅助函数：检查消息是否已完成
-const isMessageCompleted = (message: ChatMessage): boolean => {
-  if (message.type === 'user') {
-    // 用户消息发送后即为完成状态
-    return true
-  }
-
-  if (message.type === 'ai') {
-    // AI消息需要检查是否还在流式输出
-    return !message.isStreaming && !message.streaming
-  }
-
-  return true
-}
-
-// 辅助函数：处理消息的延迟显示逻辑
-const handleDelayedShow = (message: ChatMessage): boolean => {
-  const messageId = message.id
-
-  // 如果消息还未完成，不显示按钮
-  if (!isMessageCompleted(message)) {
-    return false
-  }
-
-  // 如果已经设置了延迟显示，返回当前状态
-  if (delayedShowActions.value.has(messageId)) {
-    return delayedShowActions.value.get(messageId) || false
-  }
-
-  // 开始延迟计时
-  setTimeout(() => {
-    delayedShowActions.value.set(messageId, true)
-  }, ACTIONS_DELAY_MS)
-
-  return false
-}
-
-// 主函数：判断是否显示操作按钮
-const shouldShowActions = (message: ChatMessage): boolean => {
-  // 全局状态检查
-  if (shouldHideActionsGlobally()) {
-    return false
-  }
-
-  const lastMessage = props.messages[props.messages.length - 1]
-  const isLastMessage = lastMessage?.id === message.id
-
-  // 用户消息：最后一条消息延迟显示，其他直接显示
-  if (message.type === 'user') {
-    if (isLastMessage) {
-      return handleDelayedShow(message)
-    }
-    return true
-  }
-
-  // AI消息：处理延迟显示逻辑
-  if (message.type === 'ai') {
-    if (isLastMessage) {
-      // 最后一条AI消息：实现延迟显示
-      return handleDelayedShow(message)
-    }
-
-    // 非最后一条AI消息：直接显示
-    return true
-  }
-
-  return true
-}
-
-// 提取AI回复的主要内容（去除思考过程）
-const extractMainContent = (content: string): string => {
-  // 如果是用户消息，直接返回原内容
-  if (!content.includes('<think>')) {
-    return content
-  }
-
-  // 检查是否有完整的思考标签对
-  const hasThinkStart = content.includes('<think>')
-  const hasThinkEnd = content.includes('</think>')
-
-  if (hasThinkStart && hasThinkEnd) {
-    // 有完整的思考标签对，移除思考过程内容
-    const mainContent = content.replace(/<think>[\s\S]*?<\/think>/, '').trim()
-    return mainContent
-  } else if (hasThinkStart && !hasThinkEnd) {
-    // 只有开始标签，说明思考过程被终止
-    // 简单处理：返回 <think> 标签之前的内容
-    const thinkStartIndex = content.indexOf('<think>')
-    const beforeThinkContent = content.substring(0, thinkStartIndex).trim()
-    return beforeThinkContent
-  }
-
-  return content
-}
-
-// 复制消息
-const copyMessage = async (message: ChatMessage) => {
-  try {
-    // 获取要复制的内容
-    let contentToCopy = message.content
-
-    // 如果是AI消息，只复制主要回复内容，不包括思考过程
-    if (message.type === 'ai') {
-      contentToCopy = extractMainContent(message.content)
-    }
-
-    // 检查是否支持 Clipboard API
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(contentToCopy)
-      ElMessage.success('复制成功')
-    } else {
-      // 降级方案：使用传统的 document.execCommand
-      const textArea = document.createElement('textarea')
-      textArea.value = contentToCopy
-      textArea.style.position = 'fixed'
-      textArea.style.left = '-999999px'
-      textArea.style.top = '-999999px'
-      document.body.appendChild(textArea)
-      textArea.focus()
-      textArea.select()
-
-      const successful = document.execCommand('copy')
-      document.body.removeChild(textArea)
-
-      if (successful) {
-        ElMessage.success('复制成功')
-      } else {
-        throw new Error('execCommand copy failed')
-      }
-    }
-  } catch (err) {
-    console.error('复制失败:', err)
-    ElMessage.error('复制失败，请手动选择文本进行复制')
-  }
-}
-
-// 重新生成消息
-// const regenerateMessage = (message: ChatMessage) => {
-//   emit('regenerate', message)
-// }
-
-// 切换点赞状态
-// const toggleLike = (_message: ChatMessage) => {
-//   // TODO: 实现点赞功能
-// }
-
-// 开始重新发送消息
-// const startEdit = (message: ChatMessage) => {
-//   editingMessageId.value = message.id
-//   editingContent.value = '' // 设置为空字符串，让用户输入新内容
-//   hoveredMessageId.value = null
-
-//   // 下一帧聚焦到文本框
-//   nextTick(() => {
-//     if (editTextarea.value) {
-//       editTextarea.value.focus()
-//     }
-//   })
-// }
-
-// 取消重新发送
-const cancelEdit = () => {
-  editingMessageId.value = null
-  editingContent.value = ''
-}
-
-// 发送新消息
-const saveEdit = (message: ChatMessage) => {
-  if (editingContent.value.trim()) {
-    emit('editMessage', message.id, editingContent.value.trim())
-  }
-  // 清空编辑状态和内容
-  editingMessageId.value = null
-  editingContent.value = ''
-}
-
-// 处理重新发送时的键盘事件
-const handleEditKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault()
-    const message = props.messages.find(m => m.id === editingMessageId.value)
-    if (message) {
-      saveEdit(message)
-    }
-  } else if (event.key === 'Escape') {
-    event.preventDefault()
-    cancelEdit()
-  }
-}
-
 // 处理思考过程切换
 const handleThinkingToggle = (_isExpanded: boolean) => {
-  // 设置用户交互标志，暂时禁用自动滚动
-  isUserInteracting.value = true
-
-  // 500ms 后重新启用自动滚动
-  setTimeout(() => {
-    isUserInteracting.value = false
-  }, 500)
-}
-
-// 滚动到底部
-const scrollToBottom = () => {
-  isProgrammaticScroll.value = true
-  nextTick(() => {
-    const el = scrollEl.value || messagesContainer.value
-    if (el) {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-    }
-    // 延迟取消程序滚动标记，避免紧邻的滚动事件误判
-    setTimeout(() => {
-      isProgrammaticScroll.value = false
-    }, 200)
-  })
-}
-
-// 滚动到顶部
-const scrollToTop = () => {
-  isProgrammaticScroll.value = true
-  nextTick(() => {
-    const el = scrollEl.value || messagesContainer.value
-    if (el) {
-      el.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-    // 延迟取消程序滚动标记，避免紧邻的滚动事件误判
-    setTimeout(() => {
-      isProgrammaticScroll.value = false
-    }, 200)
-  })
-}
-
-// 判断是否允许自动下滚
-const shouldAutoScrollDown = (): boolean => {
-  if (isUserInteracting.value) {
-    return false
-  }
-  if (suppressAutoScrollByLoadMore.value) {
-    return false
-  }
-
-  const lastMessage = props.messages[props.messages.length - 1]
-  // 流式回答或正在发送时允许自动下滚
-  if (props.isLoading) {
-    return true
-  }
-  if (lastMessage && (lastMessage.isStreaming || lastMessage.streaming)) {
-    return true
-  }
-
-  // 首次加载消息出现时允许一次性下滚
-  if (initialLoadAutoScroll.value) {
-    return true
-  }
-
-  return false
-}
-
-// 监听DOM变更（包括流式内容追加），在允许条件下自动滚动到底部
-const observer = new MutationObserver(() => {
-  if (shouldAutoScrollDown()) {
-    scrollToBottom()
-  }
-})
-
-// 统一的触发函数：触发加载更多并设置锁与抑制下滚
-const triggerLoadMore = () => {
-  // 强制单次：仅在加载完成后解锁
-  if (loadMoreLock.value) {
-    console.log('triggerLoadMore ignored: locked')
-    return
-  }
-  loadMoreLock.value = true
-  console.log('triggerLoadMore locked', loadMoreLock.value)
-  emit('loadMore')
-  suppressAutoScrollByLoadMore.value = true
-  setTimeout(() => {
-    suppressAutoScrollByLoadMore.value = false
-  }, 500)
-}
-
-// 处理滚动加载更多
-const handleScroll = () => {
-  const el = scrollEl.value || messagesContainer.value
-  if (!el) return
-
-  // 在加载更多、程序滚动、无更多或首次加载滚动窗口内，忽略用户触发加载更多
-  if (
-    props.isLoadingMore ||
-    isProgrammaticScroll.value ||
-    !props.hasMore ||
-    initialLoadAutoScroll.value ||
-    props.isLoading
-  )
-    return
-
-  const { scrollTop } = el
-
-  // 判断滚动方向，仅在向上滚动时考虑加载更多
-  const isScrollingUp = scrollTop < lastScrollTop.value
-  lastScrollTop.value = scrollTop
-
-  // 内容未溢出（无滚动条）时不触发加载更多
-  const canScroll = el.scrollHeight > el.clientHeight
-  if (!canScroll) return
-
-  const isNearTop = scrollTop <= NEAR_TOP_PX
-  // 在接近顶部并且从非近顶进入近顶的“向上滚动”时触发加载更多
-  // 已在顶部时的手势触发由 wheel/touch 事件单独处理，避免“停在顶部”自动连发
-  if (
-    isScrollingUp &&
-    isNearTop &&
-    !wasNearTop.value &&
-    !loadMoreLock.value &&
-    // 若存在明确的滚轮或触摸手势激活，则交给对应手势处理器，避免重复
-    !wheelGestureActive.value &&
-    !touchGestureActive.value
-  ) {
-    console.log('scroll trigger', {
-      isScrollingUp,
-      isNearTop,
-      wasNearTop: wasNearTop.value,
-      loadMoreLock: loadMoreLock.value,
-      wheelGestureActive: wheelGestureActive.value,
-      touchGestureActive: touchGestureActive.value,
-    })
-    triggerLoadMore()
-  }
-
-  // 更新近顶状态
-  wasNearTop.value = isNearTop
-}
-
-// 在顶部时，用户的上滚手势（鼠标滚轮向上）也应触发加载更多
-const handleWheel = (e: WheelEvent) => {
-  const el = scrollEl.value || messagesContainer.value
-  if (!el) return
-  if (
-    props.isLoadingMore ||
-    isProgrammaticScroll.value ||
-    !props.hasMore ||
-    initialLoadAutoScroll.value ||
-    props.isLoading
-  )
-    return
-
-  const { scrollTop } = el
-  const isNearTop = scrollTop <= NEAR_TOP_PX
-  const isWheelUp = e.deltaY < 0
-  // 轮播手势：新一次向上滚轮手势在顶部触发一次
-  if (isWheelUp && !wheelGestureActive.value) {
-    wheelGestureActive.value = true
-    wheelGestureTriggered.value = false
-  }
-  // 刷新“手势结束”定时器（任意滚轮事件均刷新）
-  if (wheelEndTimer.value) {
-    clearTimeout(wheelEndTimer.value)
-  }
-  wheelEndTimer.value = window.setTimeout(() => {
-    wheelGestureActive.value = false
-    wheelGestureTriggered.value = false
-    wheelEndTimer.value = null
-  }, WHEEL_END_MS)
-
-  if (
-    isWheelUp &&
-    isNearTop &&
-    !loadMoreLock.value &&
-    !wheelGestureTriggered.value &&
-    // 冷却期内不触发，保证一次手势只触发一次
-    (!topGestureCooldownUntil.value ||
-      Date.now() >= topGestureCooldownUntil.value)
-  ) {
-    console.log('wheel trigger', {
-      isWheelUp,
-      isNearTop,
-      loadMoreLock: loadMoreLock.value,
-      wheelGestureActive: wheelGestureActive.value,
-      wheelGestureTriggered: wheelGestureTriggered.value,
-      inCooldown:
-        topGestureCooldownUntil.value != null &&
-        Date.now() < topGestureCooldownUntil.value,
-    })
-    triggerLoadMore()
-    wheelGestureTriggered.value = true
-  }
-}
-
-// 触摸开始：记录起点
-const handleTouchStart = (e: TouchEvent) => {
-  const touch = e.touches[0]
-  touchStartY.value = touch.clientY
-  touchGestureActive.value = true
-  touchGestureTriggered.value = false
-}
-
-// 触摸移动：在顶部时向下滑（手指向下，内容试图上滚）触发加载更多
-const handleTouchMove = (e: TouchEvent) => {
-  const el = scrollEl.value || messagesContainer.value
-  if (!el) return
-  if (
-    props.isLoadingMore ||
-    isProgrammaticScroll.value ||
-    !props.hasMore ||
-    initialLoadAutoScroll.value ||
-    props.isLoading
-  )
-    return
-
-  const { scrollTop } = el
-  const isNearTop = scrollTop <= NEAR_TOP_PX
-  if (touchStartY.value != null) {
-    const currentY = e.touches[0].clientY
-    const dy = currentY - touchStartY.value
-    const fingerMovesDown = dy > 20 // 阈值，避免误触
-    // 顶部下拉：一次手势仅触发一次
-    if (
-      fingerMovesDown &&
-      isNearTop &&
-      !loadMoreLock.value &&
-      !touchGestureTriggered.value &&
-      (!topGestureCooldownUntil.value ||
-        Date.now() >= topGestureCooldownUntil.value)
-    ) {
-      console.log('touch trigger', {
-        fingerMovesDown,
-        isNearTop,
-        loadMoreLock: loadMoreLock.value,
-        touchGestureActive: touchGestureActive.value,
-        touchGestureTriggered: touchGestureTriggered.value,
-        inCooldown:
-          topGestureCooldownUntil.value != null &&
-          Date.now() < topGestureCooldownUntil.value,
-      })
-      triggerLoadMore()
-      touchGestureTriggered.value = true
-    }
-  }
-}
-
-// 触摸结束：结束一次手势，允许下一次触发
-const handleTouchEnd = () => {
-  touchStartY.value = null
-  touchGestureActive.value = false
-  touchGestureTriggered.value = false
+  // 暂停自动下滚，避免 UI 交互中视口跳动
+  suspendAutoScroll(500)
 }
 
 onMounted(() => {
   if (messagesContainer.value) {
-    observer.observe(messagesContainer.value, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    })
-    // 识别外层滚动容器（扩大滚动区域）
     const outer = messagesContainer.value.closest(
       '.chat-area-container'
     ) as HTMLElement | null
     scrollEl.value = outer || messagesContainer.value
-    // 添加滚动监听到外层容器
-    scrollEl.value.addEventListener('scroll', handleScroll)
-    // 顶部手势触发：滚轮与触摸
-    scrollEl.value.addEventListener('wheel', handleWheel, { passive: true })
-    scrollEl.value.addEventListener('touchstart', handleTouchStart, {
-      passive: true,
-    })
-    scrollEl.value.addEventListener('touchmove', handleTouchMove, {
-      passive: true,
-    })
-    scrollEl.value.addEventListener('touchend', handleTouchEnd, {
-      passive: true,
-    })
-    // 初始化滚动位置
-    lastScrollTop.value = scrollEl.value.scrollTop
-    wasNearTop.value = lastScrollTop.value <= NEAR_TOP_PX
+    // 使用组合式函数挂载事件
+    attachAutoScroll()
+    attachUpward()
   }
   scrollToBottom()
 })
 
 onUnmounted(() => {
-  observer.disconnect()
-  // 移除滚动监听
-  const el = scrollEl.value || messagesContainer.value
-  if (el) {
-    el.removeEventListener('scroll', handleScroll)
-    el.removeEventListener('wheel', handleWheel)
-    el.removeEventListener('touchstart', handleTouchStart)
-    el.removeEventListener('touchmove', handleTouchMove)
-    el.removeEventListener('touchend', handleTouchEnd)
-  }
+  detachAutoScroll()
+  detachUpward()
 })
 
-// 暴露方法给父组件
+// 暴露滚动方法给父组件
 defineExpose({
   scrollToBottom,
   scrollToTop,
 })
 
-// 监听消息数量变化，用于识别首次从无到有的加载
-watch(
-  () => props.messages.length,
-  (newLen, oldLen) => {
-    previousMessagesLength.value = oldLen
-
-    // 从 0 -> >0 视为首次加载最近历史，开启短暂自动滚动窗口
-    if (oldLen === 0 && newLen > 0) {
-      initialLoadAutoScroll.value = true
-      if (initialLoadTimer.value) {
-        window.clearTimeout(initialLoadTimer.value)
-      }
-      initialLoadTimer.value = window.setTimeout(() => {
-        initialLoadAutoScroll.value = false
-        initialLoadTimer.value = null
-      }, 800)
-    }
-  }
-)
-
-// 监听“加载更多”状态，完成后自动滚动到顶部
-watch(
-  () => props.isLoadingMore,
-  (newVal, oldVal) => {
-    console.log('isLoadingMore changed', { oldVal, newVal })
-    // 加载开始：记录当前内容高度
-    if (newVal) {
-      const el = scrollEl.value || messagesContainer.value
-      preLoadScrollHeight.value = el?.scrollHeight ?? null
-    }
-    if (oldVal && !newVal) {
-      // 加载更多结束：按“新增高度”向上平滑滚动，避免瞬间填充无动画
-      const el = scrollEl.value || messagesContainer.value
-      if (el) {
-        const before = preLoadScrollHeight.value ?? el.scrollHeight
-        const after = el.scrollHeight
-        const delta = after - before
-        if (delta > 0) {
-          isProgrammaticScroll.value = true
-          requestAnimationFrame(() => {
-            // 向上滚动新增高度，展示新加载的顶部内容
-            el.scrollBy({ top: -delta, behavior: 'smooth' })
-            setTimeout(() => {
-              isProgrammaticScroll.value = false
-            }, 200)
-          })
-        } else {
-          scrollToTop()
-        }
-      }
-      // 解除触发锁，允许下一次触发
-      loadMoreLock.value = false
-      console.log('loadMoreLock released')
-      // 开启顶部手势冷却期，避免同一次上滑连续触发
-      topGestureCooldownUntil.value = Date.now() + TOP_GESTURE_COOLDOWN_MS
-      console.log('top gesture cooldown started', {
-        until: topGestureCooldownUntil.value,
-        ms: TOP_GESTURE_COOLDOWN_MS,
-      })
-      // 重置记录
-      preLoadScrollHeight.value = null
-    }
-  }
-)
+// 加载更多完成后的滚动补偿与冷却由组合式函数处理
 </script>
 
 <style lang="scss" scoped>

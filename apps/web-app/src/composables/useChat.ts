@@ -3,17 +3,31 @@ import type { ChatMessage, ChatFile } from '../types/chat'
 import { sessionSse } from '../api/chat'
 import { useChatStore } from '../stores/chat'
 
+/**
+ * useChat：封装聊天会话的状态与行为，包括：
+ * - 发送消息（SSE 流式响应）、终止流式、错误处理
+ * - 重新生成与编辑（以重新发送方式实现）
+ * - 消息列表维护与插入排序
+ */
+
+/**
+ * 创建聊天状态与操作。
+ */
 export function useChat() {
   const messages = ref<ChatMessage[]>([])
-  const isLoading = ref(false) // 用于loading-message显示（SSE未开始）
-  const isStreaming = ref(false) // 用于终止按钮显示（AI正在回复或等待回复）
+  /** SSE 未开始时的加载状态（控制 loading-message 显示） */
+  const isLoading = ref(false)
+  /** AI 正在响应或等待响应（控制“终止”按钮显示） */
+  const isStreaming = ref(false)
   const currentStreamingMessage = ref<ChatMessage | null>(null)
   const isConnected = ref(false)
   const error = ref<string | null>(null)
   const abortController = ref<AbortController | null>(null)
   const currentUserMessageId = ref<string | null>(null)
 
-  // 通用的消息插入函数，按时间戳排序插入
+  /**
+   * 通用的消息插入函数，按时间戳升序插入，避免打乱顺序。
+   */
   const insertMessageByTimestamp = (message: ChatMessage) => {
     const messageList = messages.value
     const messageTime = message.timestamp.getTime()
@@ -36,7 +50,12 @@ export function useChat() {
     }
   }
 
-  // 添加用户消息
+  /**
+   * 添加用户消息。
+   * @param content 文本内容
+   * @param files 附件列表（可选）
+   * @param timestamp 指定时间（默认当前）
+   */
   const addUserMessage = (
     content: string,
     files?: ChatFile[],
@@ -55,7 +74,9 @@ export function useChat() {
     return message
   }
 
-  // 添加AI消息
+  /**
+   * 添加 AI 消息（初始为流式状态）。
+   */
   const addAIMessage = (content = '', timestamp?: Date): ChatMessage => {
     const message: ChatMessage = {
       id: Date.now().toString(),
@@ -70,7 +91,9 @@ export function useChat() {
     return message
   }
 
-  // 更新流式消息内容
+  /**
+   * 更新当前流式消息的内容（累积 chunk）。
+   */
   const updateStreamingMessage = (chunk: string) => {
     if (currentStreamingMessage.value) {
       // 累积流式响应内容
@@ -81,7 +104,9 @@ export function useChat() {
     }
   }
 
-  // 完成流式消息
+  /**
+   * 完成当前流式消息（结束 streaming 标记）。
+   */
   const completeStreamingMessage = () => {
     if (currentStreamingMessage.value) {
       currentStreamingMessage.value.streaming = false
@@ -90,7 +115,11 @@ export function useChat() {
     }
   }
 
-  // 发送消息
+  /**
+   * 发送消息并处理 SSE 流式响应与附件回显，包含错误与中断处理。
+   * @param content 文本内容
+   * @param files 附件列表
+   */
   const sendMessage = async (content: string, files?: ChatFile[]) => {
     if (!content.trim()) return
 
@@ -207,7 +236,9 @@ export function useChat() {
     }
   }
 
-  // 重新生成消息
+  /**
+   * 重新生成指定 AI 消息：找到其前一条用户消息并重新发送。
+   */
   const regenerateMessage = async (message: ChatMessage) => {
     if (message.type !== 'ai') return
 
@@ -233,7 +264,9 @@ export function useChat() {
     }
   }
 
-  // 编辑消息（实际上是重新发送一条新消息）
+  /**
+   * 编辑用户消息（以重新发送方式实现），保留原有附件。
+   */
   const editMessage = async (messageId: string, newContent: string) => {
     const messageIndex = messages.value.findIndex(m => m.id === messageId)
     if (messageIndex === -1) return
@@ -248,19 +281,25 @@ export function useChat() {
     await sendMessage(newContent, originalFiles)
   }
 
-  // 清空聊天记录
+  /**
+   * 清空聊天记录与状态。
+   */
   const clearMessages = () => {
     messages.value = []
     currentStreamingMessage.value = null
   }
 
-  // 设置消息列表
+  /**
+   * 设置消息列表（直接替换）。
+   */
   const setMessages = (newMessages: ChatMessage[]) => {
     messages.value = newMessages
     currentStreamingMessage.value = null
   }
 
-  // 停止当前的流式响应
+  /**
+   * 停止当前流式响应：中断请求并处理已有/未开始响应两种情况。
+   */
   const stopMessage = () => {
     if (abortController.value) {
       // 中断请求，AbortError 会在 API 层面被正确处理
@@ -291,16 +330,27 @@ export function useChat() {
   }
 
   return {
+    /** 消息列表 */
     messages,
+    /** 是否处于请求中（SSE未开始） */
     isLoading,
+    /** 是否处于流式响应中（显示终止按钮） */
     isStreaming,
+    /** SSE 连接是否成功（预留状态） */
     isConnected,
+    /** 错误信息（预留状态） */
     error,
+    /** 发送消息 */
     sendMessage,
+    /** 重新生成 AI 消息 */
     regenerateMessage,
+    /** 编辑用户消息并重新发送 */
     editMessage,
+    /** 清空消息列表 */
     clearMessages,
+    /** 设置消息列表 */
     setMessages,
+    /** 终止当前流式响应 */
     stopMessage,
   }
 }

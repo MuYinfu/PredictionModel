@@ -1,242 +1,220 @@
 # Zhuimi Monorepo
 
-一个基于 Vue 3 + TypeScript 的现代化 monorepo 项目，包含管理后台、用户前端和共享代码库。
+一个基于 Vue 3 + TypeScript 的多包前端项目，包含两个应用（管理后台与用户前端）以及三个共享包。本文档为根目录说明，覆盖项目结构、开发与构建、环境变量、常用脚本与规范。
 
-## 📦 项目结构
+## 项目结构
 
 ```
 zhuimi-monorepo/
+├── apps/
+│   ├── admin-dashboard/   # 管理后台应用（Vue3 + Element Plus）
+│   └── web-app/           # 面向用户的前端应用（聊天/交互）
 ├── packages/
-│   ├── admin/          # 管理后台系统
-│   ├── client/         # 用户前端系统
-│   ├── frontend/       # 原有前端代码（待迁移）
-│   └── shared/         # 共享代码库
-├── package.json        # 根配置文件
-├── pnpm-workspace.yaml # workspace 配置
+│   ├── cache/             # @ai/cache 本地/会话/Cookie 缓存工具
+│   ├── request/           # @ai/request Axios 封装与请求工具
+│   └── reset-css/         # @ai/reset-css 现代化 CSS 重置与规范
+├── package.json           # 根脚本与工程化配置
+├── pnpm-workspace.yaml    # Workspace 配置（包含 apps/* 与 packages/*）
 └── README.md
 ```
 
-## 🚀 快速开始
-
-### 环境要求
+## 环境与依赖
 
 - Node.js >= 16.0.0
 - pnpm >= 8.0.0
 
-### 安装依赖
+安装依赖：
 
-```bash
+```
 pnpm install
 ```
 
-### 开发模式
+首次安装会自动执行 `prepare` 安装 Husky Git hooks（如未安装可手动执行 `pnpm prepare`）。
 
-```bash
-# 同时启动管理后台和用户前端
-pnpm dev
+## 开发与预览
 
-# 单独启动管理后台
-pnpm dev:admin
+- 同时启动两个应用：`pnpm dev`
+- 仅启动管理后台：`pnpm dev:admin`（默认端口 8080）
+- 仅启动用户前端：`pnpm dev:web`（默认端口 8081）
 
-# 单独启动用户前端
-pnpm dev:client
+构建产物预览：
 
-# 启动原有前端（待迁移）
-pnpm dev:frontend
+- 管理后台：`pnpm preview:admin`（默认端口 3001）
+- 用户前端：`pnpm preview:web`（默认端口 3000）
+- 同时预览：`pnpm preview:all`
+
+## 构建与质量
+
+- 构建所有：`pnpm build`
+- 构建管理后台：`pnpm build:admin`
+- 构建用户前端：`pnpm build:web`
+- Lint 全仓库：`pnpm lint`，自动修复：`pnpm lint:fix`
+- 代码格式：`pnpm format` 或检查：`pnpm format:check`
+- 类型检查：`pnpm type-check:all`
+
+## 环境变量
+
+两个应用的 `.env`/`.env.production` 均支持以下变量：
+
+- `VITE_API_BASE_URL` 后端 API 基地址（如 `http://127.0.0.1:8081`）
+- `VITE_APP_BASE_PATH` 应用部署基础路径（Web App 常用 `/web/`，Admin 常用 `/admin/`）
+
+示例（web-app）：
+
+```
+# apps/web-app/.env
+VITE_API_BASE_URL=http://10.7.95.59:8081
+VITE_APP_BASE_PATH=/
+
+# apps/web-app/.env.production
+VITE_API_BASE_URL=http://127.0.0.1:8081
+VITE_APP_BASE_PATH=/web/
 ```
 
-### 构建项目
+示例（admin-dashboard）：
 
-```bash
-# 构建所有包
-pnpm build
+```
+# apps/admin-dashboard/.env
+VITE_API_BASE_URL=http://10.7.95.59:8081
+VITE_APP_BASE_PATH=/
 
-# 单独构建
+# apps/admin-dashboard/.env.production
+VITE_API_BASE_URL=http://101.200.230.25:8081
+VITE_APP_BASE_PATH=/admin/
+```
+
+提示：端口与基础路径可在各应用的 `vite.config.ts` 调整（`server.port` 与 `base`）。
+
+## 应用与包说明
+
+- 管理后台（`apps/admin-dashboard`）
+  - 技术栈：Vue3、Element Plus、Pinia、Vite
+  - 常用脚本：`pnpm --filter admin-dashboard dev|build|preview`
+
+- 用户前端（`apps/web-app`）
+  - 技术栈：Vue3、Element Plus、Pinia、Vite、Markdown/Highlight 渲染链
+  - 特色：消息流式输出、自动贴底、上拉加载更多、消息编辑/复制等功能
+  - 常用脚本：`pnpm --filter web-app dev|build|preview`
+
+- 共享包
+  - `@ai/cache`：提供 localStorage/sessionStorage/Cookie 等缓存工具
+  - `@ai/request`：Axios 封装与请求工具（入口 `packages/request/src/index.ts`）
+  - `@ai/reset-css`：现代化 CSS Reset/Normalize（详见其 README）
+
+## 常用工作流
+
+- 按应用/包安装依赖：`pnpm --filter web-app add xxx`
+- 以 workspace 方式互相依赖：`pnpm --filter admin-dashboard add @ai/cache@workspace:^`
+- 交互式提交：`pnpm commit`（Commitizen + Conventional Commits）
+
+## 工程化与规范
+
+- ESLint、Prettier、Commitlint、Husky、lint-staged 已在根配置
+- Monorepo 使用 `pnpm-workspace.yaml` 管理（包含 `apps/*` 与 `packages/*`）
+- 代码命名建议：文件 `kebab-case`、组件 `PascalCase`、变量 `camelCase`、常量 `UPPER_SNAKE_CASE`
+
+## 疑难排查
+
+- 端口占用：修改各应用 `vite.config.ts` 中的 `server.port`
+- 预览路径异常：确认 `VITE_APP_BASE_PATH` 与部署路径一致
+- Git hooks 无效：执行 `pnpm prepare` 并确认 `.husky/` 已安装
+
+## 贡献
+
+- Fork 仓库并创建特性分支
+- 使用规范化提交（`pnpm commit`）
+- 提交 PR 并附上说明与验证步骤
+
+## 许可证
+
+MIT
+
+## 目录与别名说明
+
+- 两个应用均使用 `@` 作为源码别名，指向各自的 `src` 目录（在 `vite.config.ts` 的 `resolve.alias` 设置）。
+- 前端资源与页面位于 `apps/*/src`，静态资源位于 `apps/*/public`。
+- 共享包入口按约定使用 `packages/*/src/index.ts`。
+
+## Workspace 操作速览
+
+- 按应用运行脚本：`pnpm --filter web-app dev`、`pnpm --filter admin-dashboard build`
+- 在某个包内安装依赖：`pnpm --filter @ai/cache add js-cookie`
+- 让应用依赖本地包：`pnpm --filter web-app add @ai/request@workspace:^`
+- 仅 Lint 某个应用：`pnpm --filter web-app lint`
+- 仅类型检查：`pnpm --filter admin-dashboard type-check`
+
+## 创建新包示例
+
+1. 在 `packages/` 下新增目录，如 `packages/utils/`，并创建最小 `package.json`：
+
+```json
+{
+  "name": "@ai/utils",
+  "version": "0.0.1",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": { "build": "tsc" }
+}
+```
+
+2. 新建 `src/index.ts`：
+
+```ts
+export const sum = (a: number, b: number) => a + b
+```
+
+3. 构建并在应用中引用：
+
+```
+pnpm --filter @ai/utils build
+pnpm --filter web-app add @ai/utils@workspace:^
+```
+
+## 部署指南（Nginx 示例）
+
+生产构建：
+
+```
+pnpm build:web
 pnpm build:admin
-pnpm build:client
-pnpm build:shared
 ```
 
-### 预览构建结果
+静态托管时请根据各应用的 `VITE_APP_BASE_PATH` 配置 `base` 路径：
 
-```bash
-# 预览所有应用
-pnpm preview
+```nginx
+# Web App，生产基础路径一般为 /web/
+location /web/ {
+  root   /var/www/zhuimi;
+  try_files $uri $uri/ /web/index.html;
+}
 
-# 单独预览
-pnpm preview:admin
-pnpm preview:client
+# Admin Dashboard，生产基础路径一般为 /admin/
+location /admin/ {
+  root   /var/www/zhuimi;
+  try_files $uri $uri/ /admin/index.html;
+}
 ```
 
-## 📋 可用脚本
+如需 API 反向代理（示例）：
 
-### 开发相关
-
-- `pnpm dev` - 启动所有开发服务器
-- `pnpm dev:admin` - 启动管理后台开发服务器
-- `pnpm dev:client` - 启动用户前端开发服务器
-
-### 构建相关
-
-- `pnpm build` - 构建所有包
-- `pnpm build:shared` - 构建共享代码库
-- `pnpm build:admin` - 构建管理后台
-- `pnpm build:client` - 构建用户前端
-
-### 代码质量
-
-- `pnpm lint` - 检查所有包的代码质量
-- `pnpm lint:fix` - 自动修复代码质量问题
-- `pnpm type-check` - 类型检查所有包
-
-### 测试相关
-
-- `pnpm test` - 运行所有测试
-- `pnpm test:admin` - 运行管理后台测试
-- `pnpm test:client` - 运行用户前端测试
-
-### 清理相关
-
-- `pnpm clean` - 清理所有构建产物
-- `pnpm clean:admin` - 清理管理后台构建产物
-- `pnpm clean:client` - 清理用户前端构建产物
-
-## 📁 包说明
-
-### @zhuimi/admin
-
-管理后台系统，提供：
-
-- 用户管理
-- 系统设置
-- 数据统计
-- 权限管理
-
-**技术栈：** Vue 3 + TypeScript + Naive UI + Vite
-
-### @zhuimi/client
-
-用户前端系统，提供：
-
-- 用户注册/登录
-- 个人中心
-- 设置页面
-- 用户交互功能
-
-**技术栈：** Vue 3 + TypeScript + Naive UI + Vite
-
-### @zhuimi/shared
-
-共享代码库，包含：
-
-- 通用类型定义
-- 工具函数
-- 常量定义
-- API 客户端
-
-**技术栈：** TypeScript + Rollup
-
-## 🛠️ 开发指南
-
-### 添加新依赖
-
-```bash
-# 为特定包添加依赖
-pnpm --filter admin add vue-router
-pnpm --filter client add axios
-pnpm --filter shared add lodash
-
-# 添加开发依赖
-pnpm --filter admin add -D @types/node
+```nginx
+location /common/ {
+  proxy_pass http://127.0.0.1:8081;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+}
 ```
 
-### 包间依赖
+## 调试技巧
 
-```bash
-# 让 admin 包依赖 shared 包
-pnpm --filter admin add @zhuimi/shared@workspace:*
-```
+- 代理日志：两个应用在 `vite.config.ts` 已开启代理回调日志，便于定位后端响应与错误。
+- 关闭自动滚动调试：若需要查看消息列表高度与滚动行为，可临时在组合式中打印 `scrollHeight` 或降低自动滚动窗口期。
+- 定位构建路径问题：确认 `VITE_APP_BASE_PATH` 与部署目录一致，否则刷新子路径可能出现 404。
 
-### 代码提交
+## 常见问题拓展
 
-项目使用 Conventional Commits 规范：
-
-```bash
-# 使用交互式提交
-pnpm commit
-
-# 或直接提交
-git commit -m "feat(admin): add user management page"
-```
-
-## 🔧 配置说明
-
-### Workspace 配置
-
-项目使用 pnpm workspace 管理多包，配置文件：`pnpm-workspace.yaml`
-
-### 代码质量
-
-- ESLint：代码质量检查
-- Prettier：代码格式化
-- Husky：Git hooks
-- lint-staged：暂存区代码检查
-- Commitlint：提交信息规范
-
-### 构建工具
-
-- Vite：前端构建工具
-- Rollup：共享库构建工具
-- TypeScript：类型检查
-
-## 📝 开发规范
-
-### 目录结构
-
-```
-packages/[package-name]/
-├── src/
-│   ├── components/     # 组件
-│   ├── views/         # 页面
-│   ├── stores/        # 状态管理
-│   ├── router/        # 路由配置
-│   ├── utils/         # 工具函数
-│   ├── types/         # 类型定义
-│   └── main.ts        # 入口文件
-├── public/            # 静态资源
-├── package.json       # 包配置
-└── vite.config.ts     # 构建配置
-```
-
-### 命名规范
-
-- 文件名：kebab-case
-- 组件名：PascalCase
-- 变量名：camelCase
-- 常量名：UPPER_SNAKE_CASE
-
-### Git 提交规范
-
-- `feat`: 新功能
-- `fix`: 修复问题
-- `docs`: 文档更新
-- `style`: 代码格式调整
-- `refactor`: 代码重构
-- `test`: 测试相关
-- `chore`: 构建/工具相关
-
-## 🤝 贡献指南
-
-1. Fork 项目
-2. 创建功能分支：`git checkout -b feature/amazing-feature`
-3. 提交更改：`git commit -m 'feat: add amazing feature'`
-4. 推送分支：`git push origin feature/amazing-feature`
-5. 提交 Pull Request
-
-## 📄 许可证
-
-[MIT License](LICENSE)
-
-## 🆘 问题反馈
-
-如果您遇到任何问题，请在 [Issues](https://github.com/your-repo/issues) 中反馈。
+- 页面空白或资源 404：检查 `base` 与 `VITE_APP_BASE_PATH` 是否一致，并按上方 Nginx 示例配置 `try_files`。
+- 端口占用：修改各应用 `vite.config.ts` 的 `server.port`（默认 admin 8080、web 8081）。
+- CORS/跨域：开发模式下使用代理；生产环境需在反向代理或后端开放对应域名的跨域策略。
+- Husky 未生效：执行 `pnpm prepare`，确认 `.husky/` 已安装并有权限。
+- Node/Pnpm 版本差异：严格遵循根 `package.json` 的 `engines` 与 `packageManager` 版本。

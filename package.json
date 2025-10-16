@@ -29,7 +29,6 @@
     "type-check": "pnpm run type-check:all",
     "type-check:admin": "pnpm --filter admin-dashboard type-check",
     "type-check:web": "pnpm --filter web-app type-check",
-    "type-check:packages": "pnpm --filter @zhuimi/utils type-check && pnpm --filter @zhuimi/apis type-check && pnpm --filter @zhuimi/components type-check && pnpm --filter @zhuimi/directives type-check && pnpm --filter @zhuimi/assets type-check",
     "type-check:all": "pnpm run type-check:packages && pnpm run type-check:admin && pnpm run type-check:web",
     "test": "pnpm run test:all",
     "test:admin": "pnpm --filter admin-dashboard test",
@@ -38,7 +37,6 @@
     "clean": "pnpm run clean:all",
     "clean:admin": "pnpm --filter admin-dashboard clean",
     "clean:web": "pnpm --filter web-app clean",
-    "clean:packages": "pnpm --filter @zhuimi/utils clean && pnpm --filter @zhuimi/apis clean && pnpm --filter @zhuimi/components clean && pnpm --filter @zhuimi/directives clean && pnpm --filter @zhuimi/assets clean",
     "clean:all": "pnpm run clean:packages && pnpm run clean:admin && pnpm run clean:web",
     "prepare": "husky install",
     "commit": "git-cz"

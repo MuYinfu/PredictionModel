@@ -39,6 +39,14 @@
         </div>
       </div>
     </div>
+    <div
+      v-if="!isThinkingComplete && props.terminated"
+      class="thinking-section"
+    >
+      <div class="thinking-header" @click="toggleThinking">
+        <span class="thinking-title"> 已终止 </span>
+      </div>
+    </div>
 
     <!-- 主要内容 -->
     <div class="main-content">

@@ -56,6 +56,7 @@ export async function sessionSse(
     session_id: number
 
     file?: { name: string; path: string; content_type: string; size: number }[]
+    think?: number
   },
   options: SessionSseOptions = {}
 ): Promise<void> {

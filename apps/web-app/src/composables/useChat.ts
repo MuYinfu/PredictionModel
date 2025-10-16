@@ -120,7 +120,11 @@ export function useChat() {
    * @param content 文本内容
    * @param files 附件列表
    */
-  const sendMessage = async (content: string, files?: ChatFile[]) => {
+  const sendMessage = async (
+    content: string,
+    files?: ChatFile[],
+    think: number = 0
+  ) => {
     if (!content.trim()) return
 
     const chatStore = useChatStore()
@@ -151,6 +155,7 @@ export function useChat() {
                 size: f.file_size,
               }))
             : undefined,
+          think,
         },
         {
           // onMessage 回调 - 处理流式响应

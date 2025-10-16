@@ -211,8 +211,8 @@ const convertSessionMessageToChatMessage = (
       streaming: false,
       isStreaming: false,
       // 根据后端会话消息的 finished 字段标记是否被终止
-      // 0 为异常结束(中止)，1 为正常结束
-      terminated: sessionMessage.finished === 0,
+      // 0 为正常，1 为正异常
+      terminated: sessionMessage.finished === 1,
     })
   }
   return messages
@@ -492,7 +492,11 @@ const closeDropdown = (event: Event) => {
   }
 }
 
-const handleSendMessage = async (message: string, files?: ChatFile[]) => {
+const handleSendMessage = async (
+  message: string,
+  files?: ChatFile[],
+  think?: number
+) => {
   console.log(chatStore)
   // 检查是否有选中的会话，如果没有选中会话则先创建新会话
   if (!chatStore.currentSessionId) {
@@ -509,7 +513,7 @@ const handleSendMessage = async (message: string, files?: ChatFile[]) => {
     }
   }
 
-  await sendChatMessage(message, files)
+  await sendChatMessage(message, files, think)
 }
 
 const handleStopMessage = () => {

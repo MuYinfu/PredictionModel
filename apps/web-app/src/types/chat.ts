@@ -81,7 +81,8 @@ export interface SessionMessage {
     content_type: string
     size: number
   }[]
-  finished: number // 0为异常结束(中止), 1为正常结束
+  finished: number // 0为正常结束，1为异常结束
+  think: number // 是否开启深度思考，0为否，1为是
 }
 
 // 会话详情响应

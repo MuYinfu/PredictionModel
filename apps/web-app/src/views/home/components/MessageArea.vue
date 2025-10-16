@@ -171,7 +171,7 @@ const props = defineProps<{
 
 // Emits
 const emit = defineEmits<{
-  sendMessage: [message: string, files?: ChatFile[]]
+  sendMessage: [message: string, files?: ChatFile[], think?: number]
   stopMessage: []
 }>()
 
@@ -317,7 +317,8 @@ const sendMessage = () => {
     emit(
       'sendMessage',
       messageContent,
-      chatFiles.length > 0 ? chatFiles : undefined
+      chatFiles.length > 0 ? chatFiles : undefined,
+      isThinkingActive.value ? 1 : 0
     )
 
     // 清空输入内容和文件列表

@@ -24,21 +24,21 @@
               </div>
               <div class="file-info">
                 <div class="file-name">{{ file.original_name }}</div>
-                <div class="file-size" :class="{ error: file.error_message }">
+                <div class="file-size" :class="{ error: file.err }">
                   {{
-                    file.error_message
-                      ? file.error_message || '上传失败'
+                    file.err
+                      ? file.err || '上传失败'
                       : `${formatFileSize(file.file_size)}`
                   }}
                 </div>
               </div>
               <div
                 class="close"
-                :class="{ 'always-visible': file.error_message }"
+                :class="{ 'always-visible': file.err }"
                 @click="removeFile(file.id)"
               >
                 <img
-                  v-if="file.error_message"
+                  v-if="file.err"
                   src="../../../assets/image/close-error.png"
                   alt=""
                 />
@@ -158,7 +158,7 @@ interface UploadedFile {
   save_path?: string // 上传后的文件路径
   file_size: number // 文件大小
   content_type: string // 文件类型
-  error_message?: string // 上传错误信息，存在则表示上传失败
+  err?: string // 上传错误信息，存在则表示上传失败
   originalFile?: File // 前端使用的原始文件对象
 }
 
@@ -185,7 +185,7 @@ const uploadedFiles = ref<UploadedFile[]>([])
 
 // 计算属性
 const hasErrorFiles = computed(() => {
-  return uploadedFiles.value.some(file => file.error_message)
+  return uploadedFiles.value.some(file => file.err)
 })
 
 // 方法
@@ -234,9 +234,9 @@ const handleFileUpload = async (event: Event) => {
       // 更新文件列表，处理上传结果
       uploadResponse.uploads.forEach((uploadedFile, index) => {
         if (newFiles[index]) {
-          if (uploadedFile.error_message) {
+          if (uploadedFile.err) {
             // 如果有错误信息，设置错误信息
-            newFiles[index].error_message = uploadedFile.error_message
+            newFiles[index].err = uploadedFile.err
           } else {
             // 上传成功，更新文件信息
             newFiles[index].saved_name = uploadedFile.saved_name
@@ -252,7 +252,7 @@ const handleFileUpload = async (event: Event) => {
       console.error('文件上传失败:', error)
       // 标记所有文件为错误状态
       newFiles.forEach(file => {
-        file.error_message = '网络错误或服务器异常'
+        file.err = '网络错误或服务器异常'
       })
     }
 
@@ -295,7 +295,7 @@ const sendMessage = () => {
   }
 
   const messageContent = inputContent.value.trim()
-  const attachedFiles = uploadedFiles.value.filter(file => !file.error_message)
+  const attachedFiles = uploadedFiles.value.filter(file => !file.err)
 
   // 将本地文件结构映射为 ChatFile，仅保留上传成功的文件
   const chatFiles: ChatFile[] = attachedFiles
@@ -307,7 +307,7 @@ const sendMessage = () => {
       save_path: f.save_path as string,
       file_size: f.file_size,
       content_type: f.content_type,
-      error_message: f.error_message,
+      err: f.err,
       originalFile: f.originalFile,
     }))
 

@@ -164,7 +164,7 @@ export interface UploadFileResponse {
   save_path: string
   file_size: number
   content_type: string
-  error_message?: string // 上传错误信息，存在则表示上传失败
+  err?: string // 上传错误信息，存在则表示上传失败
 }
 
 export interface UploadResponse {

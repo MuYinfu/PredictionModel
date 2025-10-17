@@ -1,11 +1,11 @@
-# Zhuimi Monorepo
+# Monorepo
 
 一个基于 Vue 3 + TypeScript 的多包前端项目，包含两个应用（管理后台与用户前端）以及三个共享包。本文档为根目录说明，覆盖项目结构、开发与构建、环境变量、常用脚本与规范。
 
 ## 项目结构
 
 ```
-zhuimi-monorepo/
+monorepo/
 ├── apps/
 │   ├── admin-dashboard/   # 管理后台应用（Vue3 + Element Plus）
 │   └── web-app/           # 面向用户的前端应用（聊天/交互）
@@ -184,13 +184,13 @@ pnpm build:admin
 ```nginx
 # Web App，生产基础路径一般为 /web/
 location /web/ {
-  root   /var/www/zhuimi;
+  root   /var/www/;
   try_files $uri $uri/ /web/index.html;
 }
 
 # Admin Dashboard，生产基础路径一般为 /admin/
 location /admin/ {
-  root   /var/www/zhuimi;
+  root   /var/www/;
   try_files $uri $uri/ /admin/index.html;
 }
 ```
